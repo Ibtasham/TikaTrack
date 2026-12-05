@@ -18,7 +18,7 @@
  *    verification.
  */
 
-import type { SourceRecord } from './types';
+import type { SourceRecord } from './types.ts';
 
 const ACCESSED = '2026-11-21';
 

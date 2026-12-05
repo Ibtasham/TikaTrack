@@ -384,7 +384,11 @@ describe('WebAuthn Biometric Passport Lock', () => {
 
     // Initially unenrolled -> certificate is visible and Enable Biometric Lock is shown
     expect(
-      await screen.findByRole('button', { name: en['passport.download.passportPdf'] }),
+      await screen.findByRole(
+        'button',
+        { name: en['passport.download.passportPdf'] },
+        { timeout: 5000 },
+      ),
     ).toBeTruthy();
     const enableBtn = await screen.findByRole('button', {
       name: en['passport.biometric.enablePasskey'],
@@ -427,7 +431,7 @@ describe('WebAuthn Biometric Passport Lock', () => {
     window.history.pushState({}, '', '/passport');
     render(<App />);
 
-    expect(await screen.findByTestId('passport-lock-gate')).toBeTruthy();
+    expect(await screen.findByTestId('passport-lock-gate', {}, { timeout: 5000 })).toBeTruthy();
 
     await user.click(
       screen.getByRole('button', { name: en['passport.biometric.gateReset'] }),

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { History, Pencil, Trash2, TriangleAlert, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Download, Filter, History, Pencil, Search, Trash2, TriangleAlert, X } from 'lucide-react';
 
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { allVaccines } from '../data/vaccines';
@@ -13,8 +13,10 @@ import {
   milestoneDoses,
   vaccineIdsInLedger,
 } from '../lib/doseLedger';
-import { formatDate, isValidISODate, todayISO } from '../lib/format';
+import { downloadCSV } from '../lib/exporters';
+import { formatDate, isValidISODate, localiseNumber, todayISO } from '../lib/format';
 import { triggerHaptic } from '../lib/haptics';
+import { safeFilename } from '../lib/share';
 import type { Profile, VaccinationEvent } from '../types';
 
 interface Draft {
@@ -66,6 +68,8 @@ export function DoseHistory({ profile, className = '' }: { profile: Profile; cla
   const [draftError, setDraftError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<VaccinationEvent | null>(null);
   const [confirmVaccine, setConfirmVaccine] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [reviewOnly, setReviewOnly] = useState(false);
 
   // Memoised: a fresh `[]` on every render would invalidate every memo below.
   const events = useMemo(() => profile.events ?? [], [profile.events]);
@@ -75,6 +79,12 @@ export function DoseHistory({ profile, className = '' }: { profile: Profile; cla
     () => analyzeDoseHistoryAnomalies(events, profile.dateOfBirth),
     [events, profile.dateOfBirth],
   );
+
+  useEffect(() => {
+    if (reviewCount === 0 && reviewOnly) {
+      setReviewOnly(false);
+    }
+  }, [reviewCount, reviewOnly]);
 
   const groups = useMemo(
     () =>
@@ -93,18 +103,84 @@ export function DoseHistory({ profile, className = '' }: { profile: Profile; cla
     [events, history, language],
   );
 
-  const vaccineName = (vaccineId: string) =>
-    allVaccines.find((candidate) => candidate.id === vaccineId)?.name[language] ?? vaccineId;
+  const vaccineName = useCallback(
+    (vaccineId: string) =>
+      allVaccines.find((candidate) => candidate.id === vaccineId)?.name[language] ?? vaccineId,
+    [language],
+  );
 
   /** The schedule's own label for a dose (`OPV-2`), when there is one. */
-  const doseLabel = (event: VaccinationEvent) => {
-    const milestone =
-      event.doseNumber === null
-        ? undefined
-        : milestoneDoses(event.vaccineId).find((row) => row.doseNumber === event.doseNumber);
-    if (milestone) return milestone.label[language];
-    if (event.doseNumber === null) return vaccineName(event.vaccineId);
-    return `${vaccineName(event.vaccineId)} · ${t('tracker.dose.number', event.doseNumber)}`;
+  const doseLabel = useCallback(
+    (event: VaccinationEvent) => {
+      const milestone =
+        event.doseNumber === null
+          ? undefined
+          : milestoneDoses(event.vaccineId).find((row) => row.doseNumber === event.doseNumber);
+      if (milestone) return milestone.label[language];
+      if (event.doseNumber === null) return vaccineName(event.vaccineId);
+      return `${vaccineName(event.vaccineId)} · ${t('tracker.dose.number', event.doseNumber)}`;
+    },
+    [language, t, vaccineName],
+  );
+
+  const filteredGroups = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query && !reviewOnly) return groups;
+
+    return groups
+      .map((group) => {
+        const vaccine = allVaccines.find((candidate) => candidate.id === group.vaccineId);
+        const rows = group.rows.filter((event) => {
+          if (reviewOnly && !event.needsReview) return false;
+          if (!query) return true;
+          const haystack = [
+            vaccine?.name.en,
+            vaccine?.name.bn,
+            group.name,
+            doseLabel(event),
+            event.date,
+            event.centre,
+            event.batch,
+            event.manufacturer,
+            event.notes,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(query);
+        });
+        return { ...group, rows };
+      })
+      .filter((group) => group.rows.length > 0);
+  }, [groups, searchQuery, reviewOnly, doseLabel]);
+
+  const handleExportCsv = () => {
+    const headers = [
+      t('tracker.name'),
+      t('tracker.dose.vaccine'),
+      t('tracker.dose.doseNumber'),
+      t('tracker.dose.date'),
+      t('tracker.dose.centre'),
+      t('tracker.dose.manufacturer'),
+      t('tracker.dose.batch'),
+      t('tracker.dose.review.badge'),
+      t('tracker.dose.notes'),
+    ];
+    const csvRows = groups.flatMap((group) =>
+      group.rows.map((event) => [
+        profile.name,
+        group.name,
+        doseLabel(event),
+        event.date,
+        event.centre ?? '',
+        event.manufacturer ?? '',
+        event.batch ?? '',
+        event.needsReview ? 'Yes' : 'No',
+        event.notes ?? '',
+      ]),
+    );
+    downloadCSV(`${safeFilename(profile.name)}-doses-${todayISO()}.csv`, [headers, ...csvRows]);
+    triggerHaptic('success');
   };
 
   const startEditing = (event: VaccinationEvent) => {
@@ -194,8 +270,81 @@ export function DoseHistory({ profile, className = '' }: { profile: Profile; cla
         </p>
       )}
 
-      <div className="mt-4 space-y-5">
-        {groups.map((group) => (
+      {/* Search, needs-review filter, and CSV export */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 no-print">
+        <div className="relative min-w-[12rem] flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-neutral-400"
+            aria-hidden="true"
+          />
+          <input
+            id={`dose-history-search-${profile.id}`}
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={t('tracker.dose.history.searchPlaceholder')}
+            aria-label={t('tracker.dose.history.searchPlaceholder')}
+            className={`input-field pl-9 pr-9 py-1.5 text-sm [&::-webkit-search-cancel-button]:hidden ${
+              isBangla ? 'font-bangla' : ''
+            }`}
+          />
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t('vaccines.compare.clear')}
+              className="cursor-pointer absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {reviewCount > 0 && (
+          <button
+            type="button"
+            aria-pressed={reviewOnly}
+            onClick={() => setReviewOnly((prev) => !prev)}
+            className={`btn-sm whitespace-nowrap shrink-0 cursor-pointer ${
+              reviewOnly ? 'btn-primary' : 'btn-secondary'
+            }`}
+          >
+            <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className={isBangla ? 'font-bangla' : undefined}>
+              {t('tracker.dose.history.reviewOnly', localiseNumber(reviewCount, language))}
+            </span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="btn-secondary btn-sm whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className={isBangla ? 'font-bangla' : undefined}>
+            {t('tracker.dose.history.exportCsv')}
+          </span>
+        </button>
+      </div>
+
+      {filteredGroups.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 text-center dark:border-neutral-800 dark:bg-neutral-900/50">
+          <p className={`text-sm text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}>
+            {t('tracker.dose.history.noMatches')}
+          </p>
+          <button
+            type="button"
+            className="btn-secondary btn-sm mt-3 cursor-pointer"
+            onClick={() => {
+              setSearchQuery('');
+              setReviewOnly(false);
+            }}
+          >
+            <span className={isBangla ? 'font-bangla' : undefined}>{t('vaccines.clearFilters')}</span>
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-5">
+          {filteredGroups.map((group) => (
           <section key={group.vaccineId}>
             <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 pb-1.5 dark:border-neutral-800">
               <h4
@@ -549,7 +698,8 @@ export function DoseHistory({ profile, className = '' }: { profile: Profile; cla
             </ul>
           </section>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Deleting one dose: the dialog names the dose and says the rest stays. */}
       <ConfirmDialog

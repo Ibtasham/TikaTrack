@@ -42,4 +42,8 @@ export const bn: TranslationDictionary = {
   'compare.browse': 'টিকার তালিকা দেখুন',
   'compare.remove': 'সরান',
   'compare.attribute': 'বৈশিষ্ট্য',
+  'compare.differencesOnly': 'শুধু পার্থক্য',
+  'compare.copyLink': 'শেয়ার লিংক কপি করুন',
+  'compare.linkCopied': 'তুলনার লিংক কপি হয়েছে',
+  'compare.allIdentical': 'নির্বাচিত টিকাগুলোর প্রদর্শিত সব বৈশিষ্ট্য একই রকম।',
 };

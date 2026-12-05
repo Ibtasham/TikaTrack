@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.0",
+    "@react-three/drei": "^10",
+    "@react-three/fiber": "^9",
     "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vis.gl/react-google-maps": "^1.10.2",

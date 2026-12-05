@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
+import { ClinicVisitPlanner } from '../components/ClinicVisitPlanner';
 import { DoseRecorder } from '../components/DoseRecorder';
 import SmartTracker from '../components/SmartTracker';
 import { ProfilesProvider } from '../contexts/ProfilesContext';
@@ -208,5 +209,31 @@ describe('Tactile feedback on vaccination status toggles & task completions', ()
     vibrate.mockClear();
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('triggers subtle haptic pulse when toggling ClinicVisitPlanner preparation checklist items', async () => {
+    const user = userEvent.setup();
+    const vibrate = installVibrateMock();
+    const profile = createProfile({ name: 'Rafi', dateOfBirth: '2026-01-01' }).profile!;
+
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <ToastProvider>
+            <ClinicVisitPlanner profiles={[profile]} />
+          </ToastProvider>
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes.length).toBeGreaterThan(0);
+
+    await user.click(checkboxes[0]);
+    expect(vibrate).toHaveBeenCalledWith(HAPTIC_PATTERNS.success);
+
+    vibrate.mockClear();
+    await user.click(checkboxes[0]);
+    expect(vibrate).toHaveBeenCalledWith(HAPTIC_PATTERNS.toggle);
   });
 });

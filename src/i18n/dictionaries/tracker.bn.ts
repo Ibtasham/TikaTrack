@@ -263,5 +263,14 @@ export const bn: TranslationDictionary = {
   'tracker.intelligence.noIssues': 'কোনো সময়ের অসঙ্গতি, অনিশ্চিত রেকর্ড বা বকেয়া ডোজ পাওয়া যায়নি।',
   'tracker.catchUp.olderAgeNote':
     '৭+ বছর বয়স যাচাই: শিশুদের ক্যাচ-আপ ডোজ এখনও প্রযোজ্য কিনা স্বাস্থ্যকর্মীকে জিজ্ঞাসা করুন।',
+  'tracker.dose.history.searchPlaceholder': 'টিকা, কেন্দ্র, ব্যাচ বা নোট খুঁজুন…',
+  'tracker.dose.history.reviewOnly': 'পর্যালোচনা ({0})',
+  'tracker.dose.history.noMatches': 'আপনার ফিল্টারের সাথে কোনো রেকর্ডকৃত ডোজ মেলেনি।',
+  'tracker.dose.history.exportCsv': 'CSV ডাউনলোড',
+  'tracker.visit.markAllGiven': 'সবগুলো আজই দেওয়া হয়েছে ({0})',
+  'tracker.visit.allMarked': 'এই ভিজিটের {0}টি ডোজ যুক্ত হয়েছে',
+  'tracker.timeline.all': 'সব ({0})',
+  'tracker.timeline.showAll': 'সব {0}টি ইভেন্ট দেখুন',
+  'tracker.timeline.showRecent': 'সংক্ষিপ্ত দেখুন',
 };
 

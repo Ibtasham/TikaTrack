@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ClipboardPlus, TriangleAlert } from 'lucide-react';
 
 import { allVaccinationCentres } from '../data/vaccinationCentres';
@@ -50,6 +50,7 @@ export function DoseRecorder({
   const { recordDoseEvent, historyFor } = useProfiles();
   const isBangla = language === 'bn';
 
+  const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(defaultOpen || Boolean(initialVaccineId));
   const [vaccineId, setVaccineId] = useState(initialVaccineId ?? '');
   const [doseNumber, setDoseNumber] = useState(initialDoseNumber ?? '');
@@ -66,6 +67,9 @@ export function DoseRecorder({
     if (initialDoseNumber !== undefined) setDoseNumber(initialDoseNumber);
     if (autoOpenKey || initialVaccineId) setOpen(true);
     setError(null);
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    });
   }, [autoOpenKey, initialVaccineId, initialDoseNumber]);
 
   // Memoised: a fresh `[]` on every render would invalidate every memo below.
@@ -233,6 +237,7 @@ export function DoseRecorder({
 
   return (
     <form
+      ref={formRef}
       id="dose-recorder-form"
       className={`surface-subtle space-y-4 p-4 sm:p-5 ${className}`}
       onSubmit={handleSubmit}

@@ -71,6 +71,7 @@ export default function ScheduleTimeline() {
   const [programmeScope, setProgrammeScope] = useState<ProgrammeScope>('all');
   const [highlightedMilestoneId, setHighlightedMilestoneId] = useState<string | null>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
+  const userChoseCustomDobRef = useRef(false);
 
   const { t, language } = useI18n();
   const isBangla = language === 'bn';
@@ -78,14 +79,23 @@ export default function ScheduleTimeline() {
   const doseIndex = useMemo(() => buildLifespanDoseIndex(lifespanSchedule), []);
 
   useEffect(() => {
-    if (selectedMemberId && !profiles.some((p) => p.id === selectedMemberId)) {
-      setSelectedMemberId('');
+    if (profiles.length === 0) {
+      if (selectedMemberId !== '') setSelectedMemberId('');
+      return;
     }
-  }, [profiles, selectedMemberId]);
+    if (selectedMemberId && !profiles.some((p) => p.id === selectedMemberId)) {
+      setSelectedMemberId(userChoseCustomDobRef.current || birthDate ? '' : profiles[0].id);
+      return;
+    }
+    if (!selectedMemberId && !userChoseCustomDobRef.current && !birthDate && !searchParams.get('member')) {
+      setSelectedMemberId(profiles[0].id);
+    }
+  }, [birthDate, profiles, searchParams, selectedMemberId]);
 
   useEffect(() => {
     const memberParam = searchParams.get('member');
     if (memberParam && profiles.some((p) => p.id === memberParam)) {
+      userChoseCustomDobRef.current = false;
       setSelectedMemberId(memberParam);
     }
 
@@ -373,7 +383,10 @@ export default function ScheduleTimeline() {
               <select
                 id="schedule-member-select"
                 value={selectedMemberId}
-                onChange={(e) => setSelectedMemberId(e.target.value)}
+                onChange={(e) => {
+                  userChoseCustomDobRef.current = e.target.value === '';
+                  setSelectedMemberId(e.target.value);
+                }}
                 className="input-field"
               >
                 <option value="">{t('schedule.customDob')}</option>
@@ -395,6 +408,7 @@ export default function ScheduleTimeline() {
               type="date"
               value={rawEffectiveDob}
               onChange={(e) => {
+                userChoseCustomDobRef.current = true;
                 setSelectedMemberId('');
                 setBirthDate(e.target.value);
               }}

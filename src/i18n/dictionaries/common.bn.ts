@@ -80,6 +80,15 @@ export const bn: TranslationDictionary = {
   'common.offline.title': 'আপনি অফলাইনে আছেন',
   'common.offline.body':
     'সংরক্ষিত রেকর্ড, সময়সূচি ও টিকার তথ্য অফলাইনেও কাজ করবে। নতুন পরিবর্তন সংযোগ ফিরে আসা পর্যন্ত এই ডিভাইসেই থেকে যাবে।',
+  'common.offline.assistantBadge': 'অফলাইন সহকারী',
+  'common.offline.assistantActive': 'আপনি অফলাইনে আছেন — অফলাইন সহকারী সক্রিয় আছে। টিকা-বট খুলুন',
+  'common.offline.batteryLowLabel': 'ব্যাটারি অত্যন্ত কম ({0}%)',
+  'common.offline.assistantBatteryLow':
+    'আপনি অফলাইনে আছেন এবং ব্যাটারি অত্যন্ত কম ({0}%) — অফলাইন সহকারী সক্রিয় আছে। টিকা-বট খুলুন',
+  'common.offline.batteryWarningBody':
+    'ডিভাইসের ব্যাটারি অত্যন্ত কম ({0}%) — চার্জ শেষ হওয়ার আগে আপনার অফলাইন QR পাসপোর্ট বা টিকা-বট খুলুন।',
+  'common.offline.openPassport': 'QR পাসপোর্ট',
+  'common.offline.openAssistant': 'টিকা-বট খুলুন',
   'common.offline.ready': 'অফলাইনে ব্যবহারের জন্য প্রস্তুত',
   'common.offline.readyBody': 'টিকাট্র্যাক এই ডিভাইসে সংরক্ষিত হয়েছে — এখন ইন্টারনেট ছাড়াই চলবে।',
   'common.update.title': 'নতুন সংস্করণ প্রস্তুত',

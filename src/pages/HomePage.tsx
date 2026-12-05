@@ -240,7 +240,7 @@ export default function HomePage() {
                     onClick={() => setPanelView('household')}
                     className={`segmented-tab ${
                       panelView === 'household'
-                        ? 'segmented-tab-active text-emerald-700 dark:text-emerald-300'
+                        ? 'segmented-tab-active text-[var(--tt-accent)]'
                         : ''
                     }`}
                   >
@@ -252,7 +252,7 @@ export default function HomePage() {
                     onClick={() => setPanelView('explorer')}
                     className={`segmented-tab ${
                       panelView === 'explorer'
-                        ? 'segmented-tab-active text-emerald-700 dark:text-emerald-300'
+                        ? 'segmented-tab-active text-[var(--tt-accent)]'
                         : ''
                     }`}
                   >

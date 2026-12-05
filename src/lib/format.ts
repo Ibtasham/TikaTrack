@@ -5,7 +5,7 @@
  * month names without duplicating logic in components.
  */
 
-import type { Language } from '../i18n/types';
+import type { Language } from '../i18n/types.ts';
 
 const MS_PER_DAY = 86_400_000;
 const ISO_DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;

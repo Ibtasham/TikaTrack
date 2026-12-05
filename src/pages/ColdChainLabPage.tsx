@@ -1,115 +1,285 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Box,
+  Camera,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
   Layers,
   Pause,
   Play,
   RotateCcw,
+  ShieldAlert,
   Snowflake,
   Thermometer,
 } from 'lucide-react';
 
-import { useTheme } from '../contexts/ThemeContext';
-import { useI18n } from '../i18n';
+import { ColdChainCanvasR3F } from '../components/coldchain/ColdChainCanvasR3F';
 import {
   COLD_CHAIN_PARTS,
+  detectWebGLSupport,
+  evaluatePartThermalStatus,
+  LAB_STANDARDS,
+  THERMAL_MODES,
+  type CameraPresetId,
+  type ClinicalPartStatus,
   type ColdChainPartId,
   type ThermalMode,
 } from '../components/coldchain/coldChainData';
-import { ColdChainScene } from '../components/coldchain/ColdChainScene';
+import { useTheme } from '../contexts/ThemeContext';
+import { useI18n } from '../i18n';
 
 const PART_IDS = Object.keys(COLD_CHAIN_PARTS) as ColdChainPartId[];
+
+function statusTextClass(status: ClinicalPartStatus): string {
+  if (status === 'discard' || status === 'shake-test') {
+    return 'text-red-700 dark:text-red-400';
+  }
+  if (status === 'warning') {
+    return 'text-amber-700 dark:text-amber-300';
+  }
+  return 'text-emerald-700 dark:text-emerald-400';
+}
 
 export default function ColdChainLabPage() {
   const { t, language } = useI18n();
   const { theme } = useTheme();
   const isBangla = language === 'bn';
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<ColdChainScene | null>(null);
+  const webglProbe = useMemo(() => detectWebGLSupport(), []);
+  const [contextLost, setContextLost] = useState(false);
 
   const [exploded, setExploded] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
   const [thermalMode, setThermalMode] = useState<ThermalMode>('nominal');
-  const [selectedPartId, setSelectedPartId] = useState<ColdChainPartId | null>('vial-penta');
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('overview');
+  const [resetCounter, setResetCounter] = useState(0);
+  const [selectedPartId, setSelectedPartId] = useState<ColdChainPartId>('vial-penta');
   const [hoveredPartId, setHoveredPartId] = useState<ColdChainPartId | null>(null);
-  const [fallbackReason, setFallbackReason] = useState<'no-webgl' | 'context-lost' | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [inspectorOpenMobile, setInspectorOpenMobile] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<'part' | 'standards'>('part');
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const scene = new ColdChainScene(el, {
-      theme,
-      callbacks: {
-        onSelectPart: (id) => setSelectedPartId(id),
-        onHoverPart: (id) => setHoveredPartId(id),
-        onFallback: (reason) => setFallbackReason(reason),
-      },
-    });
-    scene.setExploded(exploded);
-    scene.setAutoRotate(autoRotate);
-    scene.setThermalMode(thermalMode);
-    sceneRef.current = scene;
-
-    return () => {
-      scene.dispose();
-      sceneRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    sceneRef.current?.applyTheme(theme);
-  }, [theme]);
-
-  useEffect(() => {
-    sceneRef.current?.setExploded(exploded);
-  }, [exploded]);
-
-  useEffect(() => {
-    sceneRef.current?.setAutoRotate(autoRotate);
-  }, [autoRotate]);
-
-  useEffect(() => {
-    sceneRef.current?.setThermalMode(thermalMode);
-  }, [thermalMode]);
-
-  const activePart = selectedPartId ? COLD_CHAIN_PARTS[selectedPartId] : null;
+  const isWebGLActive = webglProbe.supported && !contextLost;
+  const activePart = COLD_CHAIN_PARTS[selectedPartId];
   const hoveredPart = hoveredPartId ? COLD_CHAIN_PARTS[hoveredPartId] : null;
+  const thermalInfo = THERMAL_MODES[thermalMode];
+  const evaluation = useMemo(
+    () => evaluatePartThermalStatus(selectedPartId, thermalMode),
+    [selectedPartId, thermalMode],
+  );
 
-  const handleSelectFromList = (id: ColdChainPartId) => {
+  const handleSelectPart = (id: ColdChainPartId) => {
     setSelectedPartId(id);
+    setInspectorTab('part');
     if (id === 'icepacks' || id === 'tray' || id.startsWith('vial-')) {
       setExploded(true);
     }
-    sceneRef.current?.focusPart(id);
+    if (id.startsWith('vial-')) {
+      setCameraPreset('vials');
+    } else if (id === 'probe') {
+      setCameraPreset('telemetry');
+    }
   };
+
+  const handleResetCamera = () => {
+    setCameraPreset('overview');
+    setResetCounter((n) => n + 1);
+  };
+
+  const thermalAccentClass =
+    thermalMode === 'heat'
+      ? 'text-red-600 dark:text-red-400'
+      : thermalMode === 'freeze'
+        ? 'text-sky-600 dark:text-sky-400'
+        : 'text-emerald-700 dark:text-emerald-400';
+
+  const inspectorPanelBody = (
+    <>
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-200 pb-2 dark:border-neutral-800">
+        <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-0.5 dark:bg-neutral-800">
+          <button
+            type="button"
+            onClick={() => setInspectorTab('part')}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+              inspectorTab === 'part'
+                ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-900 dark:text-white'
+                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+            }`}
+          >
+            {activePart.title[language].split('(')[0].trim()}
+          </button>
+          <button
+            type="button"
+            onClick={() => setInspectorTab('standards')}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+              inspectorTab === 'standards'
+                ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-900 dark:text-white'
+                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+            }`}
+          >
+            {t('coldchain.controls.standards')}
+          </button>
+        </div>
+
+        {activePart.vaccineId && inspectorTab === 'part' ? (
+          <Link
+            to={`/vaccines/${activePart.vaccineId}`}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+          >
+            <span>{t('coldchain.inspector.fullMonograph')}</span>
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link to="/vaccines" className="btn-link text-xs">
+            {t('nav.vaccines')}
+          </Link>
+        )}
+      </div>
+
+      {inspectorTab === 'part' ? (
+        <div className="mt-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className={`inline-flex items-center gap-1 ${statusTextClass(evaluation.status)}`}>
+              {evaluation.status === 'safe' ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span className={isBangla ? 'font-bangla' : undefined}>
+                {evaluation.headline[language]}
+              </span>
+            </span>
+            <span className="font-mono tabular-nums text-[11px] text-neutral-500 dark:text-neutral-400">
+              {activePart.nominalRange}
+            </span>
+          </div>
+
+          <h2
+            className={`text-sm font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+          >
+            {activePart.title[language]}
+          </h2>
+
+          <p
+            className={`text-xs leading-relaxed text-neutral-700 dark:text-neutral-200 ${isBangla ? 'font-bangla' : ''}`}
+          >
+            {evaluation.guidance[language]}
+          </p>
+
+          <p
+            className={`text-xs leading-relaxed text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}
+          >
+            {activePart.role[language]}
+          </p>
+
+          {(activePart.routeText || activePart.doseVolumeText || activePart.coldChainMonograph) && (
+            <dl className="space-y-1 border-t border-neutral-200 pt-2 text-[11px] dark:border-neutral-800">
+              {activePart.routeText && (
+                <div>
+                  <dt className="inline font-semibold text-neutral-800 dark:text-neutral-200">
+                    {t('coldchain.inspector.route')}:{' '}
+                  </dt>
+                  <dd
+                    className={`inline text-neutral-600 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+                  >
+                    {activePart.routeText[language]}
+                  </dd>
+                </div>
+              )}
+              {activePart.doseVolumeText && (
+                <div>
+                  <dt className="inline font-semibold text-neutral-800 dark:text-neutral-200">
+                    {t('coldchain.inspector.volume')}:{' '}
+                  </dt>
+                  <dd
+                    className={`inline text-neutral-600 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+                  >
+                    {activePart.doseVolumeText[language]}
+                  </dd>
+                </div>
+              )}
+              {activePart.coldChainMonograph && (
+                <div>
+                  <dt className="inline font-semibold text-neutral-800 dark:text-neutral-200">
+                    {t('coldchain.inspector.coldChainSpec')}:{' '}
+                  </dt>
+                  <dd
+                    className={`inline text-neutral-600 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+                  >
+                    {activePart.coldChainMonograph[language]}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </div>
+      ) : (
+        <div className="mt-2.5 max-h-64 space-y-2.5 overflow-y-auto pr-1">
+          <p
+            className={`text-xs font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+          >
+            {t('coldchain.standards.title')}
+          </p>
+          {LAB_STANDARDS.map((std) => (
+            <div
+              key={std.id}
+              className="border-b border-neutral-200 pb-2 last:border-b-0 last:pb-0 dark:border-neutral-800"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span
+                  className={`text-xs font-semibold text-neutral-800 dark:text-neutral-100 ${isBangla ? 'font-bangla' : ''}`}
+                >
+                  {std.title[language]}
+                </span>
+                <span className="font-mono tabular-nums text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                  {std.metric}
+                </span>
+              </div>
+              <p
+                className={`mt-0.5 text-[11px] leading-relaxed text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}
+              >
+                {std.rule[language]}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="relative w-full min-h-[calc(100vh-4rem)] overflow-hidden bg-neutral-100 dark:bg-neutral-950">
-      {/* 3D WebGL Viewport OR clean 2D Schematic Fallback */}
-      {!fallbackReason ? (
-        <div
-          ref={containerRef}
-          className="h-[calc(100vh-4rem)] min-h-[540px] w-full"
-          aria-label={t('coldchain.title')}
+      {/* React-Three-Fiber 3D Stage OR 2D Clinical Schematic Fallback */}
+      {isWebGLActive ? (
+        <ColdChainCanvasR3F
+          theme={theme}
+          exploded={exploded}
+          autoRotate={autoRotate}
+          thermalMode={thermalMode}
+          selectedPartId={selectedPartId}
+          cameraPreset={cameraPreset}
+          resetCounter={resetCounter}
+          isSoftwareGl={webglProbe.isSoftwareGl}
+          ariaLabel={t('coldchain.title')}
+          onSelectPart={handleSelectPart}
+          onHoverPart={setHoveredPartId}
+          onContextLost={() => setContextLost(true)}
         />
       ) : (
-        <div className="page-shell flex min-h-[calc(100vh-4rem)] flex-col justify-center">
-          <div className="card-padded mx-auto max-w-4xl">
+        <div className="page-shell flex min-h-[calc(100vh-4rem)] flex-col justify-center pb-24 pt-8 lg:pb-12">
+          <div className="card-padded mx-auto w-full max-w-5xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4 dark:border-neutral-800">
               <div>
                 <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
                   {t('coldchain.eyebrow')}
                 </p>
-                <h1 className={`mt-1 text-2xl font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}>
+                <h1
+                  className={`mt-1 text-2xl font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+                >
                   {t('coldchain.title')}
                 </h1>
               </div>
@@ -118,24 +288,24 @@ export default function ColdChainLabPage() {
               </span>
             </div>
 
-            {/* Interactive 2D Thermal Schematic */}
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
               <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-5 dark:border-neutral-800 dark:bg-neutral-900">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className={thermalMode === 'excursion' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}>
-                    {thermalMode === 'excursion' ? '+11.6°C · EXCURSION ALERT' : '+4.2°C · SAFE +2°C TO +8°C'}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                  <span className={`tabular-nums ${thermalAccentClass}`}>
+                    {thermalInfo.tempLabel} · {isBangla ? thermalInfo.statusBn : thermalInfo.statusEn}
                   </span>
-                  <span className="text-neutral-500">WHO PQS E004</span>
+                  <span className="text-neutral-500">WHO PQS E004 / E006</span>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   {PART_IDS.map((id) => {
                     const part = COLD_CHAIN_PARTS[id];
                     const selected = selectedPartId === id;
+                    const evalStatus = evaluatePartThermalStatus(id, thermalMode);
                     return (
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setSelectedPartId(id)}
+                        onClick={() => handleSelectPart(id)}
                         className={`rounded-xl border p-3 text-left text-xs transition-colors ${
                           selected
                             ? 'border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-100'
@@ -148,150 +318,173 @@ export default function ColdChainLabPage() {
                         <p className="mt-1 tabular-nums text-[11px] text-neutral-500 dark:text-neutral-400">
                           {part.nominalRange}
                         </p>
+                        <p className={`mt-1 text-[11px] font-semibold ${statusTextClass(evalStatus.status)}`}>
+                          {evalStatus.headline[language]}
+                        </p>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {activePart && (
-                <div className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
-                  <p className="text-xs font-semibold tracking-wide text-emerald-700 uppercase dark:text-emerald-400">
-                    {activePart.nominalRange}
-                  </p>
-                  <h2 className={`mt-1 text-lg font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}>
-                    {activePart.title[language]}
-                  </h2>
-                  <p className={`mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}>
-                    {activePart.role[language]}
-                  </p>
-                  <p className={`mt-3 text-xs text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}>
-                    {activePart.spec[language]}
-                  </p>
-                </div>
-              )}
+              <aside className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+                {inspectorPanelBody}
+              </aside>
             </div>
           </div>
         </div>
       )}
 
-      {/* Top-Left Minimal Clinical Title + Telemetry Readout (solid surface, zero backdrop-blur over WebGL) */}
+      {/* Top Overlay for WebGL 3D Stage: Minimal Header & Clinical Monograph / Lab Standards Inspector */}
+      {isWebGLActive && (
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-col gap-2 sm:top-4 sm:left-4 sm:right-4 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="pointer-events-auto flex items-start justify-between gap-3 rounded-xl border border-neutral-200 bg-white/95 px-3.5 py-2.5 shadow-md sm:max-w-md sm:px-4 sm:py-3 dark:border-neutral-800 dark:bg-neutral-900/95">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-emerald-700 uppercase sm:text-xs dark:text-emerald-400">
               <Snowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{t('coldchain.eyebrow')}</span>
-              <span className="text-neutral-400" aria-hidden="true">·</span>
-              <span
-                className={`tabular-nums shrink-0 ${
-                  thermalMode === 'excursion'
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-emerald-700 dark:text-emerald-400'
-                }`}
-              >
-                {thermalMode === 'excursion' ? '+11.6°C' : '+4.2°C'}
+              <span className="text-neutral-400" aria-hidden="true">
+                ·
+              </span>
+              <span className={`font-mono tabular-nums shrink-0 ${thermalAccentClass}`}>
+                {thermalInfo.tempLabel}
               </span>
             </div>
-            <h1 className={`mt-1 text-sm font-bold text-neutral-900 sm:text-lg dark:text-white ${isBangla ? 'font-bangla' : ''}`}>
+            <h1
+              className={`mt-1 text-sm font-bold text-neutral-900 sm:text-base dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+            >
               {t('coldchain.title')}
             </h1>
             {hoveredPart && (
-              <p className={`mt-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 ${isBangla ? 'font-bangla' : ''}`}>
+              <p
+                className={`mt-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 ${isBangla ? 'font-bangla' : ''}`}
+              >
                 {hoveredPart.title[language]}
               </p>
             )}
           </div>
 
-          {activePart && (
-            <button
-              type="button"
-              onClick={() => setInspectorOpenMobile((v) => !v)}
-              className="btn-secondary btn-sm shrink-0 sm:hidden"
-              aria-expanded={inspectorOpenMobile}
-            >
-              {inspectorOpenMobile ? (
-                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span className="max-w-[6.5rem] truncate">
-                {activePart.title[language].split('(')[0].trim()}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setInspectorOpenMobile((v) => !v)}
+            className="btn-secondary btn-sm shrink-0 sm:hidden"
+            aria-expanded={inspectorOpenMobile}
+          >
+            {inspectorOpenMobile ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="max-w-[6.5rem] truncate">
+              {activePart.title[language].split('(')[0].trim()}
+            </span>
+          </button>
         </div>
 
-        {/* Top-Right Selected Part Clinical Inspector Card (always visible >= sm, collapsible on mobile) */}
-        {activePart && (
-          <aside
-            className={`pointer-events-auto w-full rounded-xl border border-neutral-200 bg-white/95 p-3.5 shadow-md sm:block sm:max-w-sm sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/95 ${
-              inspectorOpenMobile ? 'block' : 'hidden'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-              <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
-                {activePart.nominalRange}
-              </span>
-              <Link to="/vaccines" className="btn-link text-xs">
-                {t('nav.vaccines')}
-              </Link>
-            </div>
-            <h2 className={`mt-1 text-sm font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}>
-              {activePart.title[language]}
-            </h2>
-            <p className={`mt-1.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}>
-              {activePart.role[language]}
-            </p>
-            <p className={`mt-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}>
-              {activePart.spec[language]}
-            </p>
-          </aside>
-        )}
+        {/* Top-Right Clinical Guideline & Lab Standards Inspector */}
+        <aside
+          className={`pointer-events-auto w-full rounded-xl border border-neutral-200 bg-white/95 p-3.5 shadow-md sm:block sm:max-w-sm sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/95 ${
+            inspectorOpenMobile ? 'block' : 'hidden'
+          }`}
+        >
+          {inspectorPanelBody}
+        </aside>
       </div>
+      )}
 
-      {/* Compact Collapsible Bottom Control Dock (<= 15% viewport height, zero backdrop-blur) */}
-      <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex justify-center">
+      {/* Collapsible Bottom Control Dock (solid/opaque, zero backdrop-blur over WebGL) */}
+      <div className="pointer-events-none absolute right-3 bottom-16 left-3 z-10 flex justify-center lg:bottom-4">
         <div className="pointer-events-auto w-full max-w-5xl rounded-xl border border-neutral-200 bg-white/95 px-3 py-2 shadow-lg dark:border-neutral-800 dark:bg-neutral-900/95">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Primary 3D Controls */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setExploded((v) => !v)}
-                className={`btn btn-sm min-h-[36px] whitespace-nowrap ${exploded ? 'btn-primary' : 'btn-secondary'}`}
-              >
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className={isBangla ? 'font-bangla' : undefined}>
-                  {exploded ? t('coldchain.controls.assembled') : t('coldchain.controls.exploded')}
-                </span>
-              </button>
+              {/* Explode / Assemble (3D WebGL only) */}
+              {isWebGLActive && (
+                <button
+                  type="button"
+                  onClick={() => setExploded((v) => !v)}
+                  className={`btn btn-sm min-h-[36px] whitespace-nowrap ${exploded ? 'btn-primary' : 'btn-secondary'}`}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className={isBangla ? 'font-bangla' : undefined}>
+                    {exploded
+                      ? t('coldchain.controls.assembled')
+                      : t('coldchain.controls.exploded')}
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() =>
-                  setThermalMode((m) => (m === 'nominal' ? 'excursion' : 'nominal'))
-                }
-                className={`btn btn-sm whitespace-nowrap ${
-                  thermalMode === 'excursion'
-                    ? 'bg-red-600 text-white hover:bg-red-700'
-                    : 'btn-secondary'
-                }`}
-              >
-                {thermalMode === 'excursion' ? (
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
+              {/* 3-State Thermal Simulator */}
+              <div className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-0.5 dark:bg-neutral-800">
+                <button
+                  type="button"
+                  onClick={() => setThermalMode('nominal')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    thermalMode === 'nominal'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white'
+                  }`}
+                >
                   <Thermometer className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span className={isBangla ? 'font-bangla' : undefined}>
-                  {thermalMode === 'excursion'
-                    ? t('coldchain.controls.excursionActive')
-                    : t('coldchain.controls.simulateExcursion')}
-                </span>
-              </button>
+                  <span className={isBangla ? 'font-bangla' : undefined}>
+                    {t('coldchain.controls.modeNominal')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setThermalMode('heat')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    thermalMode === 'heat'
+                      ? 'bg-red-600 text-white'
+                      : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white'
+                  }`}
+                >
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className={isBangla ? 'font-bangla' : undefined}>
+                    {t('coldchain.controls.modeHeat')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setThermalMode('freeze')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    thermalMode === 'freeze'
+                      ? 'bg-sky-600 text-white'
+                      : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white'
+                  }`}
+                >
+                  <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className={isBangla ? 'font-bangla' : undefined}>
+                    {t('coldchain.controls.modeFreeze')}
+                  </span>
+                </button>
+              </div>
 
-              {!fallbackReason && (
+              {isWebGLActive && (
                 <>
+                  {/* Camera Presets */}
+                  <div className="hidden items-center gap-1 md:flex">
+                    {(['overview', 'vials', 'telemetry'] as const).map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          if (preset === 'vials') setExploded(true);
+                          setCameraPreset(preset);
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                          cameraPreset === preset
+                            ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                            : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                        }`}
+                      >
+                        <Camera className="h-3 w-3" aria-hidden="true" />
+                        <span className={isBangla ? 'font-bangla' : undefined}>
+                          {t(`coldchain.camera.${preset}`)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setAutoRotate((v) => !v)}
@@ -310,7 +503,7 @@ export default function ColdChainLabPage() {
 
                   <button
                     type="button"
-                    onClick={() => sceneRef.current?.resetView()}
+                    onClick={handleResetCamera}
                     className="btn-ghost btn-sm whitespace-nowrap"
                     aria-label={t('coldchain.controls.reset')}
                   >
@@ -350,7 +543,7 @@ export default function ColdChainLabPage() {
                   <button
                     key={id}
                     type="button"
-                    onClick={() => handleSelectFromList(id)}
+                    onClick={() => handleSelectPart(id)}
                     className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       active
                         ? 'bg-emerald-600 text-white'

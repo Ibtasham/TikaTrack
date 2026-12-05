@@ -117,6 +117,11 @@ describe('VaccineCountdown logic & component', () => {
 
     const recordLink = screen.getByRole('link', { name: en['home.dashboard.countdownRecordAction'] });
     expect(recordLink.getAttribute('href')).toContain('&action=record');
+
+    const monographLink = screen.getByRole('link', {
+      name: state!.targetDose!.vaccineId === 'pentavalent' ? 'Pentavalent-1' : /.+/,
+    });
+    expect(monographLink.getAttribute('href')).toBe(`/vaccines/${state!.targetDose!.vaccineId}`);
   });
 
   it('shows due-today state when the primary profile has an unrecorded dose due today', () => {

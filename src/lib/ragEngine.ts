@@ -256,7 +256,7 @@ const SYNONYMS: Record<string, string[]> = {
   missed: ['late', 'delayed', 'skip', 'skipped', 'বাদ', 'বকেয়া', 'overdue', 'catch'],
   free: ['cost', 'price', 'charge', 'বিনামূল্যে', 'টাকা', 'pay'],
   safe: ['safety', 'risk', 'নিরাপদ', 'ঝুঁকি'],
-  pregnant: ['pregnancy', 'গর্ভবতী', 'গর্ভাবস্থা'],
+  pregnant: ['pregnancy', 'tt', 'td', 'tetanus', 'গর্ভবতী', 'গর্ভাবস্থা', 'টিটি'],
   child: ['baby', 'children', 'infant', 'শিশু', 'বাচ্চা', 'সন্তান'],
   শিশু: ['child', 'baby', 'infant'],
   centre: ['center', 'clinic', 'hospital', 'কেন্দ্র', 'where'],
@@ -272,6 +272,34 @@ const SYNONYMS: Record<string, string[]> = {
   doses: ['dose', 'ডোজ'],
   schedules: ['schedule', 'সূচি'],
   fevers: ['fever', 'জ্বর'],
+  cold: ['cough', 'illness', 'mild', 'সর্দি', 'কাশি'],
+  cough: ['cold', 'mild', 'কাশি', 'সর্দি'],
+  pain: ['sore', 'soreness', 'comfort', 'paracetamol', 'ব্যথা'],
+  soreness: ['pain', 'sore', 'ব্যথা'],
+  paracetamol: ['fever', 'pain', 'প্যারাসিটামল'],
+  lost: ['missing', 'card', 'passport', 'হারিয়ে', 'কার্ড'],
+  card: ['passport', 'certificate', 'lost', 'কার্ড', 'সনদ'],
+  pregnancy: ['pregnant', 'tt', 'td', 'tetanus', 'গর্ভাবস্থা', 'টিটি'],
+  tt: ['td', 'tetanus', 'pregnancy', 'টিটি', 'টিডি'],
+  td: ['tt', 'tetanus', 'pregnancy', 'টিডি', 'টিটি'],
+  travel: ['hajj', 'umrah', 'international', 'ভ্রমণ', 'হজ', 'ওমরাহ'],
+  hajj: ['umrah', 'travel', 'meningococcal', 'হজ', 'ওমরাহ'],
+  umrah: ['hajj', 'travel', 'meningococcal', 'ওমরাহ', 'হজ'],
+  bcg: ['tuberculosis', 'birth', 'বিসিজি'],
+  pentavalent: ['penta', 'dpt', 'hib', 'hepb', 'পেন্টাভ্যালেন্ট'],
+  penta: ['pentavalent', 'dpt', 'পেন্টাভ্যালেন্ট'],
+  polio: ['opv', 'ipv', 'fipv', 'পোলিও'],
+  measles: ['mr', 'mmr', 'rubella', 'হাম'],
+  typhoid: ['tcv', 'টাইফয়েড'],
+  hpv: ['cervical', 'এইচপিভি'],
+  rotavirus: ['diarrhoea', 'diarrhea', 'রোটাভাইরাস'],
+  ব্যথা: ['pain', 'sore', 'soreness', 'paracetamol'],
+  সর্দি: ['cold', 'cough'],
+  কাশি: ['cough', 'cold'],
+  হারিয়ে: ['lost', 'card'],
+  হজ: ['hajj', 'umrah', 'travel'],
+  ওমরাহ: ['umrah', 'hajj', 'travel'],
+  ভ্রমণ: ['travel', 'hajj', 'umrah'],
 };
 
 /** Expand a query with synonyms so a Bangla question finds English documents too. */
@@ -382,6 +410,20 @@ const STOPWORDS = new Set([
   'between',
   'above',
   'below',
+  'hi',
+  'hello',
+  'hey',
+  'hii',
+  'helo',
+  'ok',
+  'okay',
+  'thanks',
+  'thank',
+  'sir',
+  'madam',
+  'হ্যালো',
+  'হাই',
+  'ধন্যবাদ',
 ]);
 
 export function expandQuery(tokens: string[]): Set<string> {
@@ -572,12 +614,118 @@ function localiseTitle(document: KnowledgeDocument, language: Language): string 
   return document.title[language]?.trim() || document.title.en || document.id;
 }
 
+const CLINICAL_OR_TRACKER_SIGNAL =
+  /\b(vaccin\w*|immunis\w*|immuniz\w*|dose|doses|bcg|opv|pcv|fipv|ipv|mr|mmr|tcv|hpv|tt|td|penta(?:valent)?|hexavalent|tetanus|polio|measles|rubella|typhoid|cholera|rabies|hepatitis|rotavirus|influenza|meningococcal|fever|pain|cold|cough|swelling|rash|schedule|baby|babies|child|children|infant|pregnant|pregnancy|clinic|centre|center|hospital|passport|card|qr|hajj|umrah|travel|free|cost|price|urgent|emergency)\b|টিকা|টিকাদান|ডোজ|জ্বর|ব্যথা|সূচি|শিশু|বাচ্চা|গর্ভ|কেন্দ্র|হাসপাতাল|পাসপোর্ট|কার্ড|হজ|ওমরাহ|ভ্রমণ|বিনামূল্যে|জরুরি/i;
+
+export type ConversationalIntent =
+  | 'greeting'
+  | 'wellbeing'
+  | 'identity'
+  | 'gratitude'
+  | 'farewell'
+  | 'affirmation';
+
+const CONVERSATIONAL_PATTERNS: Array<{ intent: ConversationalIntent; pattern: RegExp }> = [
+  {
+    intent: 'wellbeing',
+    pattern:
+      /^(?:(?:hi+|hello+|helo+|hey+|ass?alamu ?alaikum|salam|হ্যালো|হাই|সালাম)\s+)?(?:how are (?:you|u)(?: doing| today)?|how r u|how'?s it going|how do you do|what'?s up|whats up|kemon acho|kemon achen|ki khobor|ki obostha|কেমন আছো|কেমন আছেন|কি খবর|কি অবস্থা)$/,
+  },
+  {
+    intent: 'identity',
+    pattern:
+      /^(?:(?:hi+|hello+|helo+|hey+|হ্যালো|হাই)\s+)?(?:who are (?:you|u)|what are (?:you|u)|what'?s your name|what is your name|tell me about yourself|what is tikabot|what is tikatrack|what can (?:you|u) do|how can (?:you|u) help(?: me)?|can (?:you|u) help(?: me)?|help(?: me)?|about(?: you)?|তুমি কে|আপনি কে|তোমার নাম কী|আপনার নাম কী|টিকাবট কী|টিকাট্র্যাক কী|সাহায্য(?: করুন| করো)?|কী করতে পারো|কি করতে পারেন)$/,
+  },
+  {
+    intent: 'greeting',
+    pattern:
+      /^(?:hi+|hello+|helo+|hey+|hii+|yo|hola|ass?alamu ?alaikum|as-?salamu ?alaykum|salam|walaikum ?assalam|good (?:morning|afternoon|evening|day)|nomoshkar|namaste|nice to meet you|হ্যালো|হাই|সালাম|আসসালামু আলাইকুম|ওয়ালাইকুম আসসালাম|সুপ্রভাত|নমস্কার)(?:\s+(?:there|tikabot|bot|friend|all|everyone|ভাই|আপু))?$/,
+  },
+  {
+    intent: 'gratitude',
+    pattern:
+      /^(?:thanks(?: a lot| so much| very much)?|thank (?:you|u)(?: so much| very much)?|thx|ty|much appreciated|appreciated|good job|well done|dhonnobad|onek dhonnobad|ধন্যবাদ|অনেক ধন্যবাদ|শুকরিয়া)$/,
+  },
+  {
+    intent: 'farewell',
+    pattern:
+      /^(?:bye+|goodbye|good bye|see (?:you|ya)(?: soon| later)?|take care|good night|allah hafiz|khoda hafez|বিদায়|আল্লাহ হাফেজ|খোদা হাফেজ|শুভ রাত্রি)$/,
+  },
+  {
+    intent: 'affirmation',
+    pattern:
+      /^(?:ok|okay|okey|k|got it|understood|alright|all right|cool|great|nice|awesome|fine|sounds good|ঠিক আছে|বুঝেছি|আচ্ছা|বেশ|ভালো)$/,
+  },
+];
+
+const CONVERSATIONAL_REPLIES: Record<ConversationalIntent, Record<Language, string>> = {
+  greeting: {
+    en: "Assalamu Alaikum! Hello — I'm TikaBot, your family vaccination assistant. You can ask me about Bangladesh EPI baby schedules, missed doses, mild fever or side-effect care, pregnancy TT/Td vaccines, travel vaccines, or where to find a nearby EPI centre.",
+    bn: 'আসসালামু আলাইকুম! হ্যালো — আমি টিকাবট, আপনার পরিবারের টিকাদান সহকারী। বাংলাদেশের ইপিআই শিশুদের টিকার সূচি, বাদ পড়া ডোজ, হালকা জ্বর বা পার্শ্বপ্রতিক্রিয়ার যত্ন, গর্ভাবস্থার টিটি/টিডি, ভ্রমণের টিকা অথবা নিকটস্থ ইপিআই কেন্দ্র সম্পর্কে যা খুশি জিজ্ঞাসা করুন।',
+  },
+  wellbeing: {
+    en: "I'm doing great, thank you for asking! I'm ready to help keep your family's vaccinations on track. Would you like to check an EPI vaccine schedule, learn about after-shot care, or ask about a specific vaccine?",
+    bn: 'আমি খুব ভালো আছি, জিজ্ঞাসা করার জন্য ধন্যবাদ! আপনার পরিবারের টিকাদান সময়মতো রাখতে আমি সাহায্য করতে প্রস্তুত। আপনি কি ইপিআই টিকার সূচি, টিকার পরবর্তী যত্ন, নাকি নির্দিষ্ট কোনো টিকা সম্পর্কে জানতে চান?',
+  },
+  identity: {
+    en: "I'm TikaBot, built into TikaTrack to answer everyday vaccination questions in English and বাংলা. I can explain Bangladesh's national EPI schedule, what to do for missed doses or mild side effects, pregnancy and travel immunisations, and connect insights with a saved family profile on this device.",
+    bn: 'আমি টিকাবট — টিকাট্র্যাকের দ্বিভাষিক (বাংলা ও ইংরেজি) টিকাদান সহকারী। বাংলাদেশের জাতীয় ইপিআই সূচি, বাদ পড়া ডোজ বা সাধারণ পার্শ্বপ্রতিক্রিয়ায় করণীয়, গর্ভাবস্থা ও ভ্রমণের টিকা সম্পর্কে আমি তথ্য দিতে পারি এবং আপনার সংরক্ষিত পারিবারিক রেকর্ডের সাথে তথ্য মিলিয়ে জানাতে পারি।',
+  },
+  gratitude: {
+    en: "You're very welcome! If another question comes up before your next clinic visit — whether about dose timing, mild fever, or EPI centres — just type or tap the microphone button anytime.",
+    bn: 'আপনাকেও অনেক ধন্যবাদ! পরবর্তী ক্লিনিক ভিজিটের আগে ডোজের সময়, হালকা জ্বর বা ইপিআই কেন্দ্র নিয়ে আর কোনো প্রশ্ন থাকলে যেকোনো সময় লিখে বা মাইক্রোফোন বোতামে চাপ দিয়ে জিজ্ঞাসা করুন।',
+  },
+  farewell: {
+    en: 'Take care and stay protected! Feel free to return anytime whenever your family has an upcoming vaccine milestone.',
+    bn: 'ভালো থাকুন এবং সুরক্ষিত থাকুন! পরিবারের পরবর্তী টিকার সময়সূচি বা যেকোনো প্রশ্নে আবার ফিরে আসবেন।',
+  },
+  affirmation: {
+    en: 'Glad that helped! Let me know if you want to check another vaccine, dose spacing, or your saved family schedule.',
+    bn: 'তথ্যটি কাজে লেগেছে জেনে ভালো লাগল! অন্য কোনো টিকা, ডোজের ব্যবধান বা পরিবারের সংরক্ষিত সূচি সম্পর্কে জানতে চাইলে বলুন।',
+  },
+};
+
+export function matchConversationalIntent(
+  query: string,
+  language: Language,
+): BotAnswer | null {
+  const raw = (query ?? '').trim();
+  if (!raw || isUrgentQuery(raw) || CLINICAL_OR_TRACKER_SIGNAL.test(raw)) {
+    return null;
+  }
+
+  const normalized = raw
+    .toLowerCase()
+    .replace(/[!?.।,;:'"()]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!normalized) return null;
+
+  for (const { intent, pattern } of CONVERSATIONAL_PATTERNS) {
+    if (pattern.test(normalized)) {
+      return {
+        text: CONVERSATIONAL_REPLIES[intent][language],
+        fallback: false,
+        confidence: 1,
+        passages: [],
+        sources: [],
+        relatedIds: ['schedule-basic', 'vaccine-safe', 'missed-dose'],
+        urgent: false,
+        category: 'conversation',
+      };
+    }
+  }
+
+  return null;
+}
+
 /**
  * Answer a question.
  *
- * The reply is assembled from retrieved passages only — never from generated
- * prose — so every sentence in it was written and sourced by a human. When
- * nothing clears the confidence floor the bot says so and points at the
+ * Handles natural conversational greetings and general assistant queries first,
+ * then assembles clinical/programme replies from retrieved sourced passages.
+ * When nothing clears the confidence floor the bot says so and points at the
  * hotline, which is the only safe behaviour for a health assistant.
  */
 export function answer(
@@ -585,6 +733,9 @@ export function answer(
   language: Language,
   options: { limit?: number } = {},
 ): BotAnswer {
+  const conversational = matchConversationalIntent(query, language);
+  if (conversational) return conversational;
+
   const passages = retrieve(query, { language, limit: options.limit ?? 3 });
   const urgent = isUrgentQuery(query);
 

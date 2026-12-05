@@ -266,5 +266,14 @@ export const en: TranslationDictionary = {
   'tracker.intelligence.noIssues': 'No timing conflicts, uncertain records, or overdue doses flagged.',
   'tracker.catchUp.olderAgeNote':
     'Age 7+ years check: ask an EPI health worker whether pediatric catch-up doses still apply.',
+  'tracker.dose.history.searchPlaceholder': 'Search vaccine, centre, batch, notes…',
+  'tracker.dose.history.reviewOnly': 'Needs review ({0})',
+  'tracker.dose.history.noMatches': 'No recorded doses match your current filter.',
+  'tracker.dose.history.exportCsv': 'Export CSV',
+  'tracker.visit.markAllGiven': 'Mark all given today ({0})',
+  'tracker.visit.allMarked': 'Recorded {0} doses from this visit',
+  'tracker.timeline.all': 'All ({0})',
+  'tracker.timeline.showAll': 'Show all {0} events',
+  'tracker.timeline.showRecent': 'Show fewer',
 };
 

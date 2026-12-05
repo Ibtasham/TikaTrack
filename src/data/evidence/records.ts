@@ -20,7 +20,7 @@
  *    formulary monograph review.
  */
 
-import { allVaccines, schedule as legacySchedule } from '../vaccines';
+import { allVaccines, schedule as legacySchedule } from '../vaccines.ts';
 import type {
   AgeSpec,
   CalendarAge,
@@ -33,8 +33,8 @@ import type {
   ProductStatus,
   ReviewStatus,
   VaccineRecord,
-} from './types';
-import { KNOWLEDGE_SCHEMA_VERSION } from './types';
+} from './types.ts';
+import { KNOWLEDGE_SCHEMA_VERSION } from './types.ts';
 
 /** Date of the evidence review that produced these records. */
 export const REVIEW_DATE = '2026-11-21';

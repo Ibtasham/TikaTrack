@@ -80,6 +80,15 @@ export const en: TranslationDictionary = {
   'common.offline.title': 'You are offline',
   'common.offline.body':
     'Saved records, schedules and the vaccine library still work. New changes stay on this device until you reconnect.',
+  'common.offline.assistantBadge': 'Offline assistant',
+  'common.offline.assistantActive': 'You are offline — the offline assistant is active. Open TikaBot',
+  'common.offline.batteryLowLabel': 'Battery critically low ({0}%)',
+  'common.offline.assistantBatteryLow':
+    'You are offline and battery is critically low ({0}%) — the offline assistant is active. Open TikaBot',
+  'common.offline.batteryWarningBody':
+    'Device battery is critically low ({0}%) — open your offline QR passport or TikaBot before power runs out.',
+  'common.offline.openPassport': 'QR Passport',
+  'common.offline.openAssistant': 'Open TikaBot',
   'common.offline.ready': 'Offline ready',
   'common.offline.readyBody':
     'TikaTrack is cached on this device — it now works without a connection.',

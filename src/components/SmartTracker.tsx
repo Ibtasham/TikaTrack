@@ -9,7 +9,7 @@
  * - Post-vaccination care & emergency reference
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Users,
@@ -64,6 +64,18 @@ interface SmartTrackerProps {
 
 const RELATIONSHIPS: ProfileRelationship[] = ['self', 'child', 'spouse', 'parent', 'sibling', 'other'];
 const GENDERS: ProfileGender[] = ['female', 'male', 'other'];
+type TrackerViewMode = 'overview' | 'timeline' | 'growth' | 'reminders' | 'catchup';
+const VALID_VIEW_MODES: readonly TrackerViewMode[] = [
+  'overview',
+  'timeline',
+  'growth',
+  'reminders',
+  'catchup',
+];
+
+function isValidViewMode(value: string | null): value is TrackerViewMode {
+  return value !== null && VALID_VIEW_MODES.includes(value as TrackerViewMode);
+}
 
 export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProps) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -90,13 +102,22 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
   const [editGender, setEditGender] = useState<ProfileGender>('female');
 
   // View & preferences state
-  const [viewMode, setViewMode] = useState<'overview' | 'timeline' | 'growth' | 'reminders' | 'catchup'>(
-    'overview',
-  );
+  const [viewMode, setViewMode] = useState<TrackerViewMode>(() => {
+    const hasRecordAction = Boolean(
+      searchParams.get('vaccine') || searchParams.get('action') === 'record',
+    );
+    if (hasRecordAction) return 'overview';
+    const initialView = searchParams.get('view');
+    return isValidViewMode(initialView) ? initialView : 'overview';
+  });
   const [preferences, setPreferences] = useState<ReminderPreferences>(loadReminderPreferences());
   const [showPreferences, setShowPreferences] = useState(false);
   const [showIntelligenceDetails, setShowIntelligenceDetails] = useState(false);
   const [confirmDeleteProfile, setConfirmDeleteProfile] = useState<string | null>(null);
+  const [timelineStatusFilter, setTimelineStatusFilter] = useState<
+    'all' | 'overdue' | 'upcoming' | 'completed'
+  >('all');
+  const [showAllTimeline, setShowAllTimeline] = useState(false);
 
   // Pre-fill state for DoseRecorder (from deep link or Next Visit Checklist)
   const [prefillDose, setPrefillDose] = useState<{
@@ -113,6 +134,9 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
     return null;
   });
 
+  const pendingMemberRef = useRef<string | null>(searchParams.get('member'));
+  const lastSearchStringRef = useRef<string | null>(null);
+
   const { t, language } = useI18n();
   const isBangla = language === 'bn';
   const toast = useToast();
@@ -124,34 +148,69 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
       if (selectedProfile !== '') setSelectedProfile('');
       return;
     }
+    if (
+      pendingMemberRef.current &&
+      profiles.some((p) => p.id === pendingMemberRef.current)
+    ) {
+      setSelectedProfile(pendingMemberRef.current);
+      pendingMemberRef.current = null;
+      return;
+    }
     if (!profiles.some((p) => p.id === selectedProfile)) {
       setSelectedProfile(profiles[0].id);
     }
   }, [profiles, selectedProfile]);
 
-  // React to deep-link query params (?member=&vaccine=&dose=&action=record)
+  // React to deep-link query params (?member=&view=&vaccine=&dose=&action=record)
   useEffect(() => {
+    const currentSearch = searchParams.toString();
     const member = searchParams.get('member');
+    const viewParam = searchParams.get('view');
     const vaccine = searchParams.get('vaccine');
     const dose = searchParams.get('dose') ?? '';
     const action = searchParams.get('action');
 
-    if (member && profiles.some((p) => p.id === member)) {
-      setSelectedProfile(member);
-      setViewMode('overview');
+    // Only apply URL params when search string actually changes or pending member hydrates,
+    // so subsequent dose edits don't snap the user back to an older URL member/view.
+    const searchChanged = lastSearchStringRef.current !== currentSearch;
+    if (!searchChanged) {
+      if (member && pendingMemberRef.current === member && profiles.some((p) => p.id === member)) {
+        setSelectedProfile(member);
+        pendingMemberRef.current = null;
+      }
+      return;
     }
-    if (vaccine || action === 'record') {
+    lastSearchStringRef.current = currentSearch;
+
+    if (member) {
+      if (profiles.some((p) => p.id === member)) {
+        setSelectedProfile(member);
+        pendingMemberRef.current = null;
+      } else {
+        pendingMemberRef.current = member;
+      }
+    }
+
+    const hasRecordAction = Boolean(vaccine || action === 'record');
+    if (hasRecordAction) {
       setPrefillDose({
         vaccineId: vaccine ?? '',
         doseNumber: dose,
         key: Date.now(),
       });
       setViewMode('overview');
-      // Clean transient action params from the URL so reload doesn't re-trigger
+    } else if (isValidViewMode(viewParam)) {
+      setViewMode(viewParam);
+    }
+
+    if (hasRecordAction || viewParam) {
+      // Clean transient deep-link params so tab switches and reloads behave predictably
       const next = new URLSearchParams(searchParams);
       next.delete('vaccine');
       next.delete('dose');
       next.delete('action');
+      next.delete('view');
+      lastSearchStringRef.current = next.toString();
       setSearchParams(next, { replace: true });
     }
   }, [profiles, searchParams, setSearchParams]);
@@ -357,6 +416,32 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
     const isFinalVisitDose = nextVisitBundle.doses.length <= 1;
     triggerHaptic(isFinalVisitDose ? 'milestone' : 'success');
     toast.success(t('tracker.dose.recorded', label), formatDate(today, language));
+  };
+
+  const handleQuickCompleteAllVisitDoses = () => {
+    if (!currentProfile || nextVisitBundle.doses.length === 0) return;
+    const today = todayISO();
+    let recordedCount = 0;
+    for (const dose of nextVisitBundle.doses) {
+      const result = recordDoseEvent(currentProfile.id, {
+        vaccineId: dose.vaccineId,
+        doseNumber: dose.doseNumber,
+        date: today,
+        provenance: 'manual',
+      });
+      if (!result.error && result.event) {
+        recordedCount += 1;
+      }
+    }
+    if (recordedCount > 0) {
+      triggerHaptic('milestone');
+      toast.success(
+        t('tracker.visit.allMarked', localiseNumber(recordedCount, language)),
+        formatDate(today, language),
+      );
+    } else {
+      toast.error(t('common.status.error'));
+    }
   };
 
   const triggerPrefillRecord = (vaccineId: string, doseNumber?: number) => {
@@ -1135,11 +1220,28 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
                     ? t('tracker.visit.titleToday')
                     : t('tracker.visit.titleUpcoming')}
                 </h3>
-                {nextVisitBundle.targetDate && (
-                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                    {t('tracker.visit.dueDate', formatDate(nextVisitBundle.targetDate, language))}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {nextVisitBundle.targetDate && (
+                    <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                      {t('tracker.visit.dueDate', formatDate(nextVisitBundle.targetDate, language))}
+                    </span>
+                  )}
+                  {nextVisitBundle.doses.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm whitespace-nowrap shrink-0 cursor-pointer no-print"
+                      onClick={handleQuickCompleteAllVisitDoses}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className={isBangla ? 'font-bangla' : undefined}>
+                        {t(
+                          'tracker.visit.markAllGiven',
+                          localiseNumber(nextVisitBundle.doses.length, language),
+                        )}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {nextVisitBundle.doses.length === 0 ? (
@@ -1368,104 +1470,189 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
       )}
 
       {/* Timeline View */}
-      {viewMode === 'timeline' && (
-        <div className="card-padded">
-          <h2
-            className={`mb-6 text-2xl font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
-          >
-            {t('tracker.timeline')}
-          </h2>
+      {viewMode === 'timeline' && (() => {
+        const counts = {
+          all: familyTimeline.length,
+          overdue: familyTimeline.filter((e) => e.status === 'overdue').length,
+          upcoming: familyTimeline.filter((e) => e.status === 'upcoming' || e.status === 'due-today').length,
+          completed: familyTimeline.filter((e) => e.status === 'completed').length,
+        };
+        const filteredTimeline = familyTimeline.filter((e) => {
+          if (timelineStatusFilter === 'all') return true;
+          if (timelineStatusFilter === 'upcoming') {
+            return e.status === 'upcoming' || e.status === 'due-today';
+          }
+          return e.status === timelineStatusFilter;
+        });
+        const visibleTimeline = showAllTimeline
+          ? filteredTimeline
+          : filteredTimeline.slice(0, 20);
 
-          {familyTimeline.length === 0 ? (
-            <p
-              className={`py-8 text-center text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
-            >
-              {language === 'en' ? 'No timeline events yet' : 'এখনো কোনো টাইমলাইন ইভেন্ট নেই'}
-            </p>
-          ) : (
-            <div className="relative">
-              <div className="absolute top-0 bottom-0 left-6 w-px bg-neutral-200 sm:left-7 dark:bg-neutral-800" />
-
-              <div className="space-y-4">
-                {familyTimeline.slice(0, 20).map((event, index) => (
-                  <div
-                    key={`${event.profileId}-${event.vaccineId}-${event.date}-${index}`}
-                    className="relative flex gap-4 sm:gap-5"
-                  >
-                    <div className="relative z-10 shrink-0">
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-xl border sm:h-14 sm:w-14 ${
-                          event.status === 'completed'
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300'
-                            : event.status === 'overdue'
-                              ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/70 dark:text-red-300'
-                              : event.status === 'due-today'
-                                ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
-                                : 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/70 dark:text-sky-300'
-                        }`}
-                      >
-                        {event.status === 'completed' ? (
-                          <CheckCircle2 className="h-5 w-5" />
-                        ) : event.status === 'overdue' ? (
-                          <AlertCircle className="h-5 w-5" />
-                        ) : (
-                          <Clock className="h-5 w-5" />
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex-1 rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-900/50">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h3
-                            className={`text-sm font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
-                          >
-                            {event.doseLabel?.[language] ?? event.vaccineName[language]}
-                            {event.scheduled === false && typeof event.doseNumber === 'number' && (
-                              <span className="ml-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                                · {t('tracker.dose.number', event.doseNumber)}
-                              </span>
-                            )}
-                            {event.scheduled === false && (
-                              <span className="ml-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                                · {t('tracker.dose.offSchedule')}
-                              </span>
-                            )}
-                          </h3>
-                          <p
-                            className={`mt-0.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
-                          >
-                            {event.profileName} · {formatDate(event.date, language)}
-                          </p>
-                        </div>
-                        <span
-                          className={`text-xs font-semibold ${
-                            event.status === 'completed'
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : event.status === 'overdue'
-                                ? 'text-red-700 dark:text-red-400'
-                                : event.status === 'due-today'
-                                  ? 'text-amber-700 dark:text-amber-300'
-                                  : 'text-sky-700 dark:text-sky-400'
-                          }`}
-                        >
-                          {event.status === 'completed'
-                            ? t('tracker.status.completed')
-                            : event.status === 'overdue'
-                              ? t('tracker.status.overdue')
-                              : event.status === 'due-today'
-                                ? t('tracker.status.dueToday')
-                                : t('tracker.status.upcoming')}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+        return (
+          <div className="card-padded">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <h2
+                className={`text-2xl font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+              >
+                {t('tracker.timeline')}
+              </h2>
+              {familyTimeline.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 no-print" role="group" aria-label={t('tracker.timeline')}>
+                  {(
+                    [
+                      {
+                        key: 'all',
+                        label: t('tracker.timeline.all', localiseNumber(counts.all, language)),
+                      },
+                      {
+                        key: 'overdue',
+                        label: `${t('tracker.status.overdue')} (${localiseNumber(counts.overdue, language)})`,
+                      },
+                      {
+                        key: 'upcoming',
+                        label: `${t('tracker.status.upcoming')} (${localiseNumber(counts.upcoming, language)})`,
+                      },
+                      {
+                        key: 'completed',
+                        label: `${t('tracker.status.completed')} (${localiseNumber(counts.completed, language)})`,
+                      },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-pressed={timelineStatusFilter === item.key}
+                      onClick={() => {
+                        setTimelineStatusFilter(item.key);
+                        setShowAllTimeline(false);
+                      }}
+                      className={`btn-sm whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                        timelineStatusFilter === item.key ? 'btn-primary' : 'btn-secondary'
+                      }`}
+                    >
+                      <span className={isBangla ? 'font-bangla' : undefined}>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+
+            {filteredTimeline.length === 0 ? (
+              <p
+                className={`py-8 text-center text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+              >
+                {familyTimeline.length === 0
+                  ? language === 'en'
+                    ? 'No timeline events yet'
+                    : 'এখনো কোনো টাইমলাইন ইভেন্ট নেই'
+                  : t('tracker.dose.history.noMatches')}
+              </p>
+            ) : (
+              <>
+                <div className="relative">
+                  <div className="absolute top-0 bottom-0 left-6 w-px bg-neutral-200 sm:left-7 dark:bg-neutral-800" />
+
+                  <div className="space-y-4">
+                    {visibleTimeline.map((event, index) => (
+                      <div
+                        key={`${event.profileId}-${event.vaccineId}-${event.date}-${index}`}
+                        className="relative flex gap-4 sm:gap-5"
+                      >
+                        <div className="relative z-10 shrink-0">
+                          <div
+                            className={`flex h-12 w-12 items-center justify-center rounded-xl border sm:h-14 sm:w-14 ${
+                              event.status === 'completed'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                : event.status === 'overdue'
+                                  ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/70 dark:text-red-300'
+                                  : event.status === 'due-today'
+                                    ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
+                                    : 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/70 dark:text-sky-300'
+                            }`}
+                          >
+                            {event.status === 'completed' ? (
+                              <CheckCircle2 className="h-5 w-5" />
+                            ) : event.status === 'overdue' ? (
+                              <AlertCircle className="h-5 w-5" />
+                            ) : (
+                              <Clock className="h-5 w-5" />
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex-1 rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-4 dark:border-neutral-800 dark:bg-neutral-900/50">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <h3
+                                className={`text-sm font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+                              >
+                                {event.doseLabel?.[language] ?? event.vaccineName[language]}
+                                {event.scheduled === false && typeof event.doseNumber === 'number' && (
+                                  <span className="ml-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                                    · {t('tracker.dose.number', event.doseNumber)}
+                                  </span>
+                                )}
+                                {event.scheduled === false && (
+                                  <span className="ml-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                                    · {t('tracker.dose.offSchedule')}
+                                  </span>
+                                )}
+                              </h3>
+                              <p
+                                className={`mt-0.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+                              >
+                                {event.profileName} · {formatDate(event.date, language)}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-xs font-semibold ${
+                                event.status === 'completed'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : event.status === 'overdue'
+                                    ? 'text-red-700 dark:text-red-400'
+                                    : event.status === 'due-today'
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : 'text-sky-700 dark:text-sky-400'
+                              }`}
+                            >
+                              {event.status === 'completed'
+                                ? t('tracker.status.completed')
+                                : event.status === 'overdue'
+                                  ? t('tracker.status.overdue')
+                                  : event.status === 'due-today'
+                                    ? t('tracker.status.dueToday')
+                                    : t('tracker.status.upcoming')}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredTimeline.length > 20 && (
+                  <div className="mt-5 flex justify-center no-print">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTimeline((prev) => !prev)}
+                      className="btn-secondary btn-sm whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span className={isBangla ? 'font-bangla' : undefined}>
+                        {showAllTimeline
+                          ? t('tracker.timeline.showRecent')
+                          : t(
+                              'tracker.timeline.showAll',
+                              localiseNumber(filteredTimeline.length, language),
+                            )}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Growth & WHO View */}
       {viewMode === 'growth' && currentProfile && <ChildGrowthTracker profile={currentProfile} />}
@@ -1588,6 +1775,19 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
                         </div>
                       )}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode('overview');
+                        triggerPrefillRecord(plan.vaccineId, plan.missedDoses[0]);
+                      }}
+                      className="btn-primary btn-sm whitespace-nowrap shrink-0 no-print"
+                    >
+                      <ClipboardPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className={isBangla ? 'font-bangla' : undefined}>
+                        {t('tracker.member.recordDose')}
+                      </span>
+                    </button>
                   </div>
 
                   <p

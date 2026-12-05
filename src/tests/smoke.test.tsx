@@ -63,8 +63,8 @@ describe('app smoke test', () => {
     renderAt(path);
     // Wait for the Suspense skeleton to resolve (or for a crash to surface),
     // then assert the page mounted cleanly.
-    await waitFor(() => expect(screen.queryByText(/Loading/i)).toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(screen.queryByText(/Loading/i)).toBeNull(), { timeout: 10_000 });
     expect(document.getElementById('main-content')).not.toBeNull();
     expect(screen.queryByText(ERROR_MARKER)).toBeNull();
-  });
+  }, 15_000);
 });

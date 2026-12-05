@@ -3,6 +3,7 @@ import { Download, Palette, Sparkles } from 'lucide-react';
 
 import { useProfiles } from '../../contexts/ProfilesContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useOnlineStatus } from '../../hooks';
 import { useI18n } from '../../i18n';
 import { formatAge, formatDate, localiseNumber } from '../../lib/format';
 import {
@@ -13,26 +14,63 @@ import {
 
 type CardTheme = 'clinical' | 'campaign' | 'dark';
 
+const DEFAULT_HEADLINE = {
+  en: 'Every Dose on Time, Every Child Protected',
+  bn: 'সময়ে টিকা, সুরক্ষিত শৈশব',
+} as const;
+
+const OFFLINE_POSTER_TIPS = {
+  en: [
+    'Follow the official Bangladesh EPI schedule from birth to 15 months and verify cold-chain VVM status at every clinic visit.',
+    'Wait 30 minutes at the EPI clinic after each injection and keep your family vaccination card safe for school and travel.',
+    'Missed a scheduled visit? Never restart the whole series — continue from the next due dose at your nearest EPI centre.',
+    'Give BCG and OPV-0 soon after birth, and start Pentavalent, PCV-10, OPV-1, and fIPV at 6 weeks of age.',
+  ],
+  bn: [
+    'বাংলাদেশ ইপিআই সূচি অনুযায়ী জন্ম থেকে ১৫ মাস পর্যন্ত টিকা নিন এবং ডিজিটাল কার্ড সংরক্ষণ করুন।',
+    'টিকা নেওয়ার পর কেন্দ্রে ৩০ মিনিট অপেক্ষা করুন এবং পরবর্তী ডোজের জন্য টিকা কার্ড সংরক্ষণ করুন।',
+    'নির্ধারিত ডোজ বাদ পড়লে পুরো কোর্স নতুন করে শুরু করতে হয় না — নিকটস্থ ইপিআই কেন্দ্রে বাকি ডোজ সম্পন্ন করুন।',
+    'জন্মের পরপরই BCG ও OPV-0 নিন এবং ৬ সপ্তাহ বয়সে পেন্টাভ্যালেন্ট, PCV-10 ও fIPV শুরু করুন।',
+  ],
+} as const;
+
 export function PosterStudio() {
   const { t, language } = useI18n();
   const toast = useToast();
+  const online = useOnlineStatus();
   const { profiles } = useProfiles();
   const isBangla = language === 'bn';
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedProfileId, setSelectedProfileId] = useState<string>(profiles[0]?.id ?? '');
   const [cardTheme, setCardTheme] = useState<CardTheme>('clinical');
-  const [customHeadline, setCustomHeadline] = useState(
-    isBangla
-      ? 'সময়ে টিকা, সুরক্ষিত শৈশব'
-      : 'Every Dose on Time, Every Child Protected',
-  );
-  const [aiTip, setAiTip] = useState(
-    isBangla
-      ? 'বাংলাদেশ ইপিআই সূচি অনুযায়ী জন্ম থেকে ১৫ মাস পর্যন্ত টিকা নিন এবং ডিজিটাল কার্ড সংরক্ষণ করুন।'
-      : 'Follow the official Bangladesh EPI schedule from birth to 15 months and verify cold-chain VVM status at every clinic visit.',
-  );
+  const [customHeadline, setCustomHeadline] = useState<string>(DEFAULT_HEADLINE[language]);
+  const [aiTip, setAiTip] = useState<string>(OFFLINE_POSTER_TIPS[language][0]);
   const [generatingTip, setGeneratingTip] = useState(false);
+
+  const headlineDirtyRef = useRef(false);
+  const tipDirtyRef = useRef(false);
+  const offlineTipIndexRef = useRef(0);
+
+  useEffect(() => {
+    if (!headlineDirtyRef.current) {
+      setCustomHeadline(DEFAULT_HEADLINE[language]);
+    }
+    if (!tipDirtyRef.current) {
+      const tips = OFFLINE_POSTER_TIPS[language];
+      setAiTip(tips[offlineTipIndexRef.current % tips.length]);
+    }
+  }, [language]);
+
+  useEffect(() => {
+    if (profiles.length === 0) {
+      if (selectedProfileId !== '') setSelectedProfileId('');
+      return;
+    }
+    if (!profiles.some((p) => p.id === selectedProfileId)) {
+      setSelectedProfileId(profiles[0].id);
+    }
+  }, [profiles, selectedProfileId]);
 
   const selectedProfile = profiles.find((p) => p.id === selectedProfileId) ?? profiles[0] ?? null;
 
@@ -197,6 +235,15 @@ export function PosterStudio() {
   }, [drawPoster]);
 
   const handleAiRefresh = async () => {
+    if (!online) {
+      const tips = OFFLINE_POSTER_TIPS[language];
+      offlineTipIndexRef.current = (offlineTipIndexRef.current + 1) % tips.length;
+      tipDirtyRef.current = false;
+      setAiTip(tips[offlineTipIndexRef.current]);
+      toast.success(t('tikabot.studio.tipUpdated'));
+      return;
+    }
+
     setGeneratingTip(true);
     try {
       const prompt = isBangla
@@ -225,6 +272,7 @@ export function PosterStudio() {
         );
       }
       if (data.text?.trim()) {
+        tipDirtyRef.current = true;
         setAiTip(data.text.trim().replace(/^["']|["']$/g, '').slice(0, 220));
         toast.success(t('tikabot.studio.tipUpdated'));
       }
@@ -278,7 +326,10 @@ export function PosterStudio() {
               id="poster-headline"
               className="input-field"
               value={customHeadline}
-              onChange={(e) => setCustomHeadline(e.target.value)}
+              onChange={(e) => {
+                headlineDirtyRef.current = true;
+                setCustomHeadline(e.target.value);
+              }}
             />
           </div>
 
@@ -291,7 +342,10 @@ export function PosterStudio() {
               rows={3}
               className="input-field"
               value={aiTip}
-              onChange={(e) => setAiTip(e.target.value)}
+              onChange={(e) => {
+                tipDirtyRef.current = true;
+                setAiTip(e.target.value);
+              }}
             />
             <button
               type="button"

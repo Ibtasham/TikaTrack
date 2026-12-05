@@ -119,6 +119,49 @@ describe('ragEngine', () => {
       expect(typeof result.text).toBe('string');
       expect(typeof result.fallback).toBe('boolean');
     });
+
+    it('responds naturally to greetings and general conversation in EN and BN', () => {
+      for (const phrase of ['hi', 'Hello!', 'Assalamu Alaikum', 'how are you?', 'who are you', 'thanks', 'bye', 'ok']) {
+        const res = answer(phrase, 'en');
+        expect(res.fallback).toBe(false);
+        expect(res.category).toBe('conversation');
+        expect(res.urgent).toBe(false);
+        expect(res.text.trim().length).toBeGreaterThan(20);
+        expect(res.relatedIds.length).toBeGreaterThan(0);
+      }
+
+      for (const phrase of ['হ্যালো', 'আসসালামু আলাইকুম', 'কেমন আছেন', 'তুমি কে', 'ধন্যবাদ']) {
+        const res = answer(phrase, 'bn');
+        expect(res.fallback).toBe(false);
+        expect(res.category).toBe('conversation');
+        expect(res.text.trim().length).toBeGreaterThan(20);
+      }
+    });
+
+    it('does not swallow vaccine or urgent queries preceded by a greeting', () => {
+      const mixed = answer('Hello! What vaccines does my child need?', 'en');
+      expect(mixed.fallback).toBe(false);
+      expect(mixed.category).toBe('schedule');
+      expect(mixed.passages[0].document.id).toBe('schedule-basic');
+
+      const urgentMixed = answer('Hi, my child has high fever after vaccination emergency', 'en');
+      expect(urgentMixed.urgent).toBe(true);
+      expect(urgentMixed.passages[0].document.id).toBe('urgent-fever');
+    });
+
+    it('answers newly added practical FAQs (centres, mild illness, lost card)', () => {
+      const centreAns = answer('Where can I get vaccinated in Bangladesh?', 'en');
+      expect(centreAns.fallback).toBe(false);
+      expect(centreAns.passages[0].document.id).toBe('epi-centres');
+
+      const coldAns = answer('Can my child get vaccinated with a mild cold or cough?', 'en');
+      expect(coldAns.fallback).toBe(false);
+      expect(coldAns.passages[0].document.id).toBe('mild-illness');
+
+      const lostAns = answer('What if I lost my EPI vaccination card?', 'en');
+      expect(lostAns.fallback).toBe(false);
+      expect(lostAns.passages[0].document.id).toBe('lost-card');
+    });
   });
 
   describe('confidenceBand', () => {

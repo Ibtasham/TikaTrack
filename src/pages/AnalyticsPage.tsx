@@ -388,9 +388,17 @@ export default function AnalyticsPage() {
           <p
             className={`mt-3 text-sm text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}
           >
-            {totals.overdue > 0
-              ? t('analytics.insight.overdue', totals.overdue)
-              : t('analytics.insight.onTrack')}
+            {(() => {
+              const subject =
+                scoped.length === 1
+                  ? scoped[0].name
+                  : isBangla
+                    ? 'আপনার পরিবার'
+                    : 'Your family';
+              return totals.overdue > 0
+                ? t('analytics.insight.overdue', subject, localiseNumber(totals.overdue, language))
+                : t('analytics.insight.onTrack', subject);
+            })()}
           </p>
         </div>
 

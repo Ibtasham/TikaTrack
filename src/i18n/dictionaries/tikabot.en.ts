@@ -89,4 +89,20 @@ export const en: TranslationDictionary = {
     'Rate or quota limit reached on the active Gemini API key. Wait a moment to retry, select a billing-enabled key in Settings > Secrets, or answer using the verified Offline KB.',
   'tikabot.apiError.retry': 'Retry with Gemini',
   'tikabot.apiError.useOffline': 'Answer with Offline KB',
+  'tikabot.mic.start': 'Ask by voice',
+  'tikabot.mic.stop': 'Stop voice input',
+  'tikabot.mic.listening': 'Listening… speak your question now',
+  'tikabot.mic.unsupported': 'Voice recognition is not supported in this browser.',
+  'tikabot.mic.permissionDenied':
+    'Microphone access was blocked. Allow microphone permission to ask by voice.',
+  'tikabot.mic.noSpeech': 'No speech detected. Try speaking closer to the microphone.',
+  'tikabot.mic.error': 'Could not capture voice input. Please try again or type your question.',
+  'tikabot.searchVoice.start': 'Search by voice',
+  'tikabot.quickReplies.label': 'Suggested follow-ups',
+  'tikabot.offlineVoiceNotice':
+    'Live cloud voice requires an internet connection. Offline AI chat and voice-to-text microphone input remain active.',
+  'tikabot.offlineActiveNote':
+    'Offline mode active — answering from the verified Bangladesh EPI knowledge base.',
+  'tikabot.copyChat': 'Copy transcript',
+  'tikabot.chatCopied': 'Full conversation copied',
 };

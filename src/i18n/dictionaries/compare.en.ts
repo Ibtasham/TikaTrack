@@ -42,4 +42,8 @@ export const en: TranslationDictionary = {
   'compare.browse': 'Browse vaccines',
   'compare.remove': 'Remove',
   'compare.attribute': 'Attribute',
+  'compare.differencesOnly': 'Differences only',
+  'compare.copyLink': 'Copy share link',
+  'compare.linkCopied': 'Comparison link copied',
+  'compare.allIdentical': 'All displayed attributes match across the selected vaccines.',
 };

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -28,7 +28,7 @@ import {
 import { useProfiles } from '../contexts/ProfilesContext';
 import { useI18n } from '../i18n';
 import { downloadTextFile } from '../lib/exporters';
-import { formatAge, formatDate, localiseNumber } from '../lib/format';
+import { formatAge, formatDate, localiseNumber, todayISO } from '../lib/format';
 
 const SCENARIO_ICONS: Record<ReadinessScenarioId, typeof Compass> = {
   hajj: Compass,
@@ -49,11 +49,47 @@ const PRIORITY_STYLES: Record<ReadinessPriority, string> = {
 export default function ReadinessPage() {
   const { t, language } = useI18n();
   const { profiles } = useProfiles();
+  const [searchParams] = useSearchParams();
   const isBangla = language === 'bn';
 
-  const [selectedScenarios, setSelectedScenarios] = useState<ReadinessScenarioId[]>(['hajj']);
-  const [selectedProfileId, setSelectedProfileId] = useState<string>(profiles[0]?.id ?? '');
+  const [selectedScenarios, setSelectedScenarios] = useState<ReadinessScenarioId[]>(() => {
+    const param = searchParams.get('scenario') as ReadinessScenarioId | null;
+    if (param && READINESS_SCENARIOS.some((s) => s.id === param)) {
+      return [param];
+    }
+    return ['hajj'];
+  });
+  const [selectedProfileId, setSelectedProfileId] = useState<string>(() => {
+    const memberParam = searchParams.get('member');
+    if (memberParam && profiles.some((p) => p.id === memberParam)) return memberParam;
+    return profiles[0]?.id ?? '';
+  });
   const [targetDate, setTargetDate] = useState<string>('');
+  const userChoseGuestRef = useRef(false);
+  const pendingMemberRef = useRef<string | null>(searchParams.get('member'));
+
+  useEffect(() => {
+    if (profiles.length === 0) {
+      if (selectedProfileId !== '') setSelectedProfileId('');
+      return;
+    }
+    if (
+      pendingMemberRef.current &&
+      profiles.some((p) => p.id === pendingMemberRef.current)
+    ) {
+      setSelectedProfileId(pendingMemberRef.current);
+      pendingMemberRef.current = null;
+      userChoseGuestRef.current = false;
+      return;
+    }
+    if (selectedProfileId && !profiles.some((p) => p.id === selectedProfileId)) {
+      setSelectedProfileId(userChoseGuestRef.current ? '' : profiles[0].id);
+      return;
+    }
+    if (!selectedProfileId && !userChoseGuestRef.current) {
+      setSelectedProfileId(profiles[0].id);
+    }
+  }, [profiles, selectedProfileId]);
 
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === selectedProfileId) ?? null,
@@ -72,9 +108,10 @@ export default function ReadinessPage() {
   };
 
   const handleDownloadSummary = () => {
+    const today = todayISO();
     const lines: string[] = [
       `TikaTrack — ${t('readiness.title')}`,
-      `Generated: ${new Date().toISOString().slice(0, 10)}`,
+      `Generated: ${today}`,
       activeProfile ? `Member: ${activeProfile.name} (${activeProfile.dateOfBirth})` : 'Mode: General checklist',
       targetDate ? `Target date: ${targetDate}` : '',
       '',
@@ -91,7 +128,7 @@ export default function ReadinessPage() {
     ].filter(Boolean);
 
     downloadTextFile(
-      `tikatrack-readiness-${new Date().toISOString().slice(0, 10)}.txt`,
+      `tikatrack-readiness-${today}.txt`,
       lines.join('\n'),
       'text/plain;charset=utf-8',
     );
@@ -209,7 +246,7 @@ export default function ReadinessPage() {
       {/* Step 2: Member + Target Date Context */}
       <section
         aria-labelledby="readiness-context-heading"
-        className="card-padded grid gap-5 bg-white md:grid-cols-2 dark:bg-neutral-900"
+        className="card-padded grid gap-5 md:grid-cols-2"
       >
         <div className="md:col-span-2">
           <h2
@@ -233,7 +270,11 @@ export default function ReadinessPage() {
           <select
             id="readiness-member-select"
             value={selectedProfileId}
-            onChange={(e) => setSelectedProfileId(e.target.value)}
+            onChange={(e) => {
+              userChoseGuestRef.current = e.target.value === '';
+              pendingMemberRef.current = null;
+              setSelectedProfileId(e.target.value);
+            }}
             className="input-field mt-1"
           >
             <option value="">{t('readiness.memberGuest')}</option>
@@ -348,7 +389,7 @@ export default function ReadinessPage() {
               return (
                 <li
                   key={vaccine.id}
-                  className="card-padded bg-white dark:bg-neutral-900"
+                  className="card-padded"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">

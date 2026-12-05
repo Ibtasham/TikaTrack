@@ -131,25 +131,25 @@ export function FamilyDashboard({ profiles }: FamilyDashboardProps) {
   return (
     <section
       aria-label={t('home.dashboard.eyebrow')}
-      className="border-b border-neutral-200/80 bg-neutral-50/70 dark:border-neutral-800 dark:bg-neutral-900/30"
+      className="border-b border-[var(--tt-border)] bg-[var(--tt-subtle)]/35"
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {/* Header & Quick Actions Strip */}
-        <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-6 lg:flex-row lg:items-end lg:justify-between dark:border-neutral-800">
+        <div className="flex flex-col gap-4 border-b border-[var(--tt-border)] pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className={`eyebrow ${isBangla ? 'font-bangla' : ''}`}>
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('home.dashboard.eyebrow')}</span>
             </p>
             <h2
-              className={`mt-1.5 text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl dark:text-white ${
+              className={`mt-1.5 text-xl font-bold tracking-tight text-[var(--tt-ink)] sm:text-2xl ${
                 isBangla ? 'font-bangla' : ''
               }`}
             >
               {t('home.family.title')}
             </h2>
             <p
-              className={`mt-1 text-sm text-neutral-600 dark:text-neutral-400 ${
+              className={`mt-1 text-sm text-[var(--tt-ink-muted)] ${
                 isBangla ? 'font-bangla' : ''
               }`}
             >

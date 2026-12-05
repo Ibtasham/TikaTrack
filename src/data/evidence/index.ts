@@ -6,9 +6,9 @@
  * registered source, a review status, or an open conflict.
  */
 
-import { allVaccines } from '../vaccines';
-import { bridgeFor, isPublishable, legacyBridge, nationalProgrammeIds, programmeFor } from './bridge';
-import { conflicts, conflictsFor, getConflict, OPEN_CONFLICT_COUNT, RESOLVED_CONFLICT_COUNT } from './conflicts';
+import { allVaccines } from '../vaccines.ts';
+import { bridgeFor, isPublishable, legacyBridge, nationalProgrammeIds, programmeFor } from './bridge.ts';
+import { conflicts, conflictsFor, getConflict, OPEN_CONFLICT_COUNT, RESOLVED_CONFLICT_COUNT } from './conflicts.ts';
 import {
   claimsOf,
   getRecord,
@@ -17,7 +17,7 @@ import {
   REVIEW_BY,
   REVIEW_DATE,
   vaccineRecords,
-} from './records';
+} from './records.ts';
 import {
   getSource,
   hasSource,
@@ -26,7 +26,7 @@ import {
   isSufficientForProgrammeFact,
   sourceRegistry,
   sourcesBySufficiency,
-} from './sources';
+} from './sources.ts';
 import type {
   BridgeFlag,
   ConflictEntry,
@@ -37,8 +37,8 @@ import type {
   ReviewStatus,
   SourceRecord,
   VaccineRecord,
-} from './types';
-import { KNOWLEDGE_SCHEMA_VERSION } from './types';
+} from './types.ts';
+import { KNOWLEDGE_SCHEMA_VERSION } from './types.ts';
 
 /** Version of the knowledge base as a whole. Bumped in `docs/DATA-CHANGELOG.md`. */
 export const KNOWLEDGE_BASE_VERSION = '3.1.0';

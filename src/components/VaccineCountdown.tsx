@@ -138,7 +138,12 @@ export function VaccineCountdown({ profiles }: VaccineCountdownProps) {
                 }`}
               >
                 <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{milestoneDoseName(targetDose, language)}</span>
+                <Link
+                  to={`/vaccines/${targetDose.vaccineId}`}
+                  className="hover:underline underline-offset-4"
+                >
+                  {milestoneDoseName(targetDose, language)}
+                </Link>
               </h3>
               <p
                 className={`mt-1 text-sm text-[var(--tt-ink-muted)] ${
@@ -160,7 +165,12 @@ export function VaccineCountdown({ profiles }: VaccineCountdownProps) {
                     isBangla ? 'font-bangla' : ''
                   }`}
                 >
-                  {milestoneDoseName(targetDose, language)}
+                  <Link
+                    to={`/vaccines/${targetDose.vaccineId}`}
+                    className="transition-colors hover:text-[var(--tt-accent)] hover:underline underline-offset-4"
+                  >
+                    {milestoneDoseName(targetDose, language)}
+                  </Link>
                 </h3>
                 <span
                   className={`text-xs font-semibold ${

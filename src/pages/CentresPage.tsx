@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 
 import { CentresMap } from '../components/CentresMap';
-import { useDebouncedValue } from '../hooks';
+import { VoiceInputButton } from '../components/VoiceInputButton';
+import { useDebouncedValue, useSpeechRecognition, type VoiceRecognitionErrorCode } from '../hooks';
 import { useI18n } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 import { allVaccinationCentres, type VaccinationCentre } from '../data/vaccinationCentres';
@@ -395,6 +396,21 @@ export default function CentresPage() {
 
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
 
+  const {
+    isSupported: isSpeechSupported,
+    isListening: isMicListening,
+    toggle: toggleMic,
+  } = useSpeechRecognition({
+    language,
+    onTranscript: (spoken) => setQuery(spoken),
+    onError: (code: VoiceRecognitionErrorCode) => {
+      if (code === 'unsupported') toast.info(t('tikabot.mic.unsupported'));
+      else if (code === 'not-allowed') toast.error(t('tikabot.mic.permissionDenied'));
+      else if (code === 'no-speech') toast.info(t('tikabot.mic.noSpeech'));
+      else toast.error(t('tikabot.mic.error'));
+    },
+  });
+
   useEffect(() => {
     const qParam = searchParams.get('q');
     if (qParam !== null) {
@@ -699,11 +715,21 @@ export default function CentresPage() {
               <input
                 id="centre-search"
                 type="search"
-                className="input-field pl-9"
+                className="input-field pr-11 pl-9 [&::-webkit-search-cancel-button]:hidden"
                 placeholder={t('centres.searchPlaceholder')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
+              <div className="absolute top-1/2 right-1.5 -translate-y-1/2">
+                <VoiceInputButton
+                  isListening={isMicListening}
+                  isSupported={isSpeechSupported}
+                  onToggle={() => toggleMic()}
+                  labelStart={t('tikabot.searchVoice.start')}
+                  labelStop={t('tikabot.mic.stop')}
+                  labelUnsupported={t('tikabot.mic.unsupported')}
+                />
+              </div>
             </div>
           </div>
 
@@ -794,11 +820,12 @@ export default function CentresPage() {
         <div className="mt-3 flex flex-wrap gap-1.5">
           <button
             type="button"
+            aria-pressed={division === 'all'}
             onClick={() => {
               setDivision('all');
               setDistrict('all');
             }}
-            className={`chip border ${
+            className={`chip cursor-pointer border whitespace-nowrap shrink-0 ${
               division === 'all'
                 ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-600'
                 : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
@@ -810,11 +837,12 @@ export default function CentresPage() {
             <button
               key={div}
               type="button"
+              aria-pressed={division === div}
               onClick={() => {
                 setDivision(div);
                 setDistrict('all');
               }}
-              className={`chip border tabular-nums ${
+              className={`chip cursor-pointer border tabular-nums whitespace-nowrap shrink-0 ${
                 division === div
                   ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-600'
                   : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'

@@ -18,7 +18,7 @@
  *    so a change to medical content is traceable.
  */
 
-import type { Language } from '../../i18n/types';
+import type { Language } from '../../i18n/types.ts';
 
 export type LocalizedText = Record<Language, string>;
 

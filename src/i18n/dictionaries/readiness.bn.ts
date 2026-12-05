@@ -50,5 +50,7 @@ export const bn: TranslationDictionary = {
   'cmd.group.vaccines': 'টিকা (পূর্ণ ক্লিনিকাল তথ্য)',
   'cmd.group.centres': 'যাচাইকৃত কেন্দ্র (৬৪ জেলা)',
   'cmd.group.stages': 'সকল বয়সের সূচি ধাপ',
+  'cmd.askBot': 'টিকা-বটকে জিজ্ঞাসা করুন: “{0}”',
+  'cmd.askBotSubtitle': 'তাৎক্ষণিক উত্তর পান বা কণ্ঠে প্রশ্ন করুন',
   'cmd.footerHint': '↑↓ নির্বাচন · Enter খুলুন · Esc বন্ধ',
 };

@@ -19,6 +19,7 @@ import {
 } from '../lib/clinicVisitPlanner';
 import { downloadTextFile } from '../lib/exporters';
 import { formatDate, localiseNumber, todayISO } from '../lib/format';
+import { triggerHaptic } from '../lib/haptics';
 import type { Profile } from '../types';
 
 const PREP_STORAGE_KEY = 'tikatrack.visitPrepChecklist';
@@ -57,15 +58,21 @@ export function ClinicVisitPlanner({ profiles }: ClinicVisitPlannerProps) {
   const checkedSet = useMemo(() => new Set(checkedIds), [checkedIds]);
 
   const toggleChecklistItem = (id: string) => {
-    setCheckedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
-      try {
-        localStorage.setItem(PREP_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota/private mode failures gracefully
-      }
-      return next;
-    });
+    const isChecking = !checkedSet.has(id);
+    const next = isChecking
+      ? [...checkedIds, id]
+      : checkedIds.filter((item) => item !== id);
+    setCheckedIds(next);
+    if (isChecking) {
+      triggerHaptic(next.length >= CLINIC_PREP_CHECKLIST.length ? 'milestone' : 'success');
+    } else {
+      triggerHaptic('toggle');
+    }
+    try {
+      localStorage.setItem(PREP_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota/private mode failures gracefully
+    }
   };
 
   const handleDownloadBrief = () => {

@@ -78,8 +78,11 @@ function pwaAssets(): Plugin {
   return {
     name: 'tikatrack:pwa-assets',
     enforce: 'post',
-    transformIndexHtml() {
-      return [{ tag: 'link', attrs: { rel: 'manifest', href: manifestHref }, injectTo: 'head' }];
+    transformIndexHtml(html) {
+      return {
+        html: base === '/' ? html : html.split('="/icons/').join(`="${base}icons/`),
+        tags: [{ tag: 'link', attrs: { rel: 'manifest', href: manifestHref }, injectTo: 'head' }],
+      };
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {

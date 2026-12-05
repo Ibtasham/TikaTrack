@@ -7,7 +7,7 @@
  * conflicts without primary national documentation remain `unresolved`.
  */
 
-import type { ConflictEntry } from './types';
+import type { ConflictEntry } from './types.ts';
 
 const WHO_BD_QUOTE_INTRODUCTIONS =
   'HepB vaccine was introduced in 2003, Hib in 2009, rubella in 2012, PCV and IPV in 2015, MR second dose in 2015 and fIPV in 2017.';

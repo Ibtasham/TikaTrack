@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Filter, Plus, Scale, Search, Syringe, X } from 'lucide-react';
 
 import { Skeleton } from '../components/Skeleton';
 import { VaccineModal } from '../components/VaccineModal';
+import { VoiceInputButton } from '../components/VoiceInputButton';
 import { useToast } from '../contexts/ToastContext';
-import { useDebouncedValue, usePersistentState } from '../hooks';
+import { useDebouncedValue, usePersistentState, useSpeechRecognition, type VoiceRecognitionErrorCode } from '../hooks';
 import { useI18n } from '../i18n';
 import { getVaccineClinicalProfile } from '../data/vaccineClinicalDetails';
 import { evidenceForLegacy, type ProgrammeClass } from '../data/evidence';
@@ -23,6 +24,10 @@ type Category = (typeof CATEGORIES)[number];
 
 const PROGRAMME_GROUPS = ['epi', 'campaigns', 'private', 'international', 'research'] as const;
 type ProgrammeGroup = (typeof PROGRAMME_GROUPS)[number];
+
+function isProgrammeGroup(value: string | null): value is ProgrammeGroup {
+  return value !== null && (PROGRAMME_GROUPS as readonly string[]).includes(value);
+}
 
 function matchesProgrammeGroup(programme: ProgrammeClass | undefined, group: ProgrammeGroup): boolean {
   if (!programme) return group === 'international';
@@ -66,12 +71,45 @@ export default function VaccinesPage() {
   const toast = useToast();
   const isBangla = language === 'bn';
 
-  const [query, setQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQueryParam = searchParams.get('q') ?? '';
+  const initialProgrammeParam = searchParams.get('programme');
+  const [query, setQuery] = useState(initialQueryParam);
+  const lastSearchStringRef = useRef(searchParams.toString());
+
+  const {
+    isSupported: isSpeechSupported,
+    isListening: isMicListening,
+    toggle: toggleMic,
+  } = useSpeechRecognition({
+    language,
+    onTranscript: (spoken) => setQuery(spoken),
+    onError: (code: VoiceRecognitionErrorCode) => {
+      if (code === 'unsupported') toast.info(t('tikabot.mic.unsupported'));
+      else if (code === 'not-allowed') toast.error(t('tikabot.mic.permissionDenied'));
+      else if (code === 'no-speech') toast.info(t('tikabot.mic.noSpeech'));
+      else toast.error(t('tikabot.mic.error'));
+    },
+  });
+
   const [category, setCategory] = useState<Category | 'all'>('all');
-  const [programmeGroup, setProgrammeGroup] = useState<ProgrammeGroup | 'all'>('all');
+  const [programmeGroup, setProgrammeGroup] = useState<ProgrammeGroup | 'all'>(() =>
+    isProgrammeGroup(initialProgrammeParam) ? initialProgrammeParam : 'all',
+  );
   const [ageGroup, setAgeGroup] = useState<string>('all');
   const [sort, setSort] = useState<SortKey>('name');
   const [selected, setSelected] = useState<Vaccine | null>(null);
+
+  useEffect(() => {
+    const searchString = searchParams.toString();
+    if (searchString === lastSearchStringRef.current) return;
+    lastSearchStringRef.current = searchString;
+
+    const qParam = searchParams.get('q');
+    const progParam = searchParams.get('programme');
+    if (qParam !== null) setQuery(qParam);
+    if (isProgrammeGroup(progParam)) setProgrammeGroup(progParam);
+  }, [searchParams]);
   const [compareIds, setCompareIds] = usePersistentState<string[]>(
     STORAGE_KEYS.compare,
     [],
@@ -155,6 +193,13 @@ export default function VaccinesPage() {
     setProgrammeGroup('all');
     setAgeGroup('all');
     setSort('name');
+    if (searchParams.has('q') || searchParams.has('programme')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('q');
+      next.delete('programme');
+      lastSearchStringRef.current = next.toString();
+      setSearchParams(next, { replace: true });
+    }
   };
 
   return (
@@ -216,11 +261,34 @@ export default function VaccinesPage() {
             <input
               id="vaccine-search"
               type="search"
-              className="input-field pl-9"
+              className={`input-field pl-9 [&::-webkit-search-cancel-button]:hidden ${
+                query.length > 0 ? 'pr-20' : 'pr-11'
+              }`}
               placeholder={t('vaccines.searchPlaceholder')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
+            <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5">
+              {query.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label={t('vaccines.compare.clear')}
+                  title={t('vaccines.compare.clear')}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+              <VoiceInputButton
+                isListening={isMicListening}
+                isSupported={isSpeechSupported}
+                onToggle={() => toggleMic()}
+                labelStart={t('tikabot.searchVoice.start')}
+                labelStop={t('tikabot.mic.stop')}
+                labelUnsupported={t('tikabot.mic.unsupported')}
+              />
+            </div>
           </div>
 
           <div>

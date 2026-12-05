@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -17,16 +17,23 @@ import {
   X,
 } from 'lucide-react';
 
+import { useToast } from '../contexts/ToastContext';
 import { lifespanSchedule } from '../data/lifespanSchedule';
 import { allVaccinationCentres } from '../data/vaccinationCentres';
 import { allVaccines } from '../data/vaccines';
-import { useBodyScrollLock, useFocusTrap } from '../hooks';
+import {
+  useBodyScrollLock,
+  useFocusTrap,
+  useSpeechRecognition,
+  type VoiceRecognitionErrorCode,
+} from '../hooks';
 import { useI18n } from '../i18n';
 import { OPEN_COMMAND_PALETTE_EVENT } from '../lib/commandPalette';
+import { VoiceInputButton } from './VoiceInputButton';
 
 interface PaletteItem {
   id: string;
-  group: 'tools' | 'vaccines' | 'centres' | 'stages';
+  group: 'tools' | 'vaccines' | 'centres' | 'stages' | 'assistant';
   title: string;
   subtitle: string;
   to: string;
@@ -134,6 +141,7 @@ const TOOL_ROUTES: ReadonlyArray<{
 
 export function CommandPalette() {
   const { t, language } = useI18n();
+  const toast = useToast();
   const navigate = useNavigate();
   const isBangla = language === 'bn';
 
@@ -141,6 +149,38 @@ export function CommandPalette() {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleVoiceError = useCallback(
+    (code: VoiceRecognitionErrorCode) => {
+      if (code === 'unsupported') {
+        toast.info(t('tikabot.mic.unsupported'));
+      } else if (code === 'not-allowed') {
+        toast.error(t('tikabot.mic.permissionDenied'));
+      } else if (code === 'no-speech') {
+        toast.info(t('tikabot.mic.noSpeech'));
+      } else {
+        toast.error(t('tikabot.mic.error'));
+      }
+    },
+    [t, toast],
+  );
+
+  const {
+    isSupported: isSpeechSupported,
+    isListening: isMicListening,
+    stop: stopMic,
+    toggle: toggleMic,
+  } = useSpeechRecognition({
+    language,
+    onTranscript: (spoken) => {
+      setQuery(spoken);
+    },
+    onEnd: () => {
+      inputRef.current?.focus();
+    },
+    onError: handleVoiceError,
+  });
 
   const trapRef = useFocusTrap<HTMLDivElement>(open, {
     onEscape: () => setOpen(false),
@@ -165,13 +205,17 @@ export function CommandPalette() {
     };
   }, []);
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setQuery('');
       setActiveIndex(0);
       requestAnimationFrame(() => inputRef.current?.focus());
+    } else if (!open && wasOpenRef.current && isMicListening) {
+      stopMic();
     }
-  }, [open]);
+    wasOpenRef.current = open;
+  }, [open, isMicListening, stopMic]);
 
   const indexPool = useMemo<PaletteItem[]>(() => {
     const tools: PaletteItem[] = TOOL_ROUTES.map((route) => ({
@@ -270,20 +314,43 @@ export function CommandPalette() {
         vaccines: 1,
         stages: 2,
         centres: 3,
+        assistant: 4,
       };
       return groupRank[a.group] - groupRank[b.group];
     });
 
-    return matched.slice(0, 18);
-  }, [indexPool, query]);
+    const trimmedQuery = query.trim();
+    const sliced = matched.slice(0, 17);
+    if (trimmedQuery.length > 0) {
+      sliced.push({
+        id: 'ask-tikabot-query',
+        group: 'assistant',
+        title: t('cmd.askBot', trimmedQuery),
+        subtitle: t('cmd.askBotSubtitle'),
+        to: `/tikabot?q=${encodeURIComponent(trimmedQuery)}`,
+        icon: Bot,
+        keywords: trimmedQuery.toLowerCase(),
+      });
+    }
+    return sliced;
+  }, [indexPool, query, t]);
 
   useEffect(() => {
     setActiveIndex(0);
   }, [query]);
 
+  useEffect(() => {
+    if (!open) return;
+    const activeEl = listRef.current?.querySelector<HTMLElement>(
+      `[data-palette-index="${activeIndex}"]`,
+    );
+    activeEl?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeIndex, open]);
+
   if (!open) return null;
 
   const activate = (item: PaletteItem) => {
+    if (isMicListening) stopMic();
     setOpen(false);
     navigate(item.to);
   };
@@ -308,6 +375,7 @@ export function CommandPalette() {
     vaccines: 'cmd.group.vaccines',
     centres: 'cmd.group.centres',
     stages: 'cmd.group.stages',
+    assistant: 'nav.tikabot',
   };
 
   return (
@@ -324,7 +392,7 @@ export function CommandPalette() {
         aria-label={t('nav.quickSearch')}
         className="animate-scale-in w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--tt-border)] bg-[var(--tt-card)] shadow-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-[var(--tt-border)] px-4 py-3.5">
+        <div className="flex items-center gap-2 border-b border-[var(--tt-border)] px-4 py-3.5">
           <Search className="h-5 w-5 shrink-0 text-[var(--tt-accent)]" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -334,9 +402,30 @@ export function CommandPalette() {
             onKeyDown={handleInputKeyDown}
             placeholder={t('cmd.placeholder')}
             aria-label={t('cmd.placeholder')}
-            className={`w-full border-0 bg-transparent text-sm text-[var(--tt-ink)] focus:ring-0 focus:outline-none ${
+            className={`w-full border-0 bg-transparent text-sm text-[var(--tt-ink)] focus:ring-0 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
               isBangla ? 'font-bangla' : ''
             }`}
+          />
+          {query.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              aria-label={t('vaccines.clearFilters')}
+              className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--tt-ink-muted)] transition-colors hover:bg-[var(--tt-subtle)] hover:text-[var(--tt-ink)] whitespace-nowrap shrink-0"
+            >
+              {t('vaccines.compare.clear')}
+            </button>
+          )}
+          <VoiceInputButton
+            isListening={isMicListening}
+            isSupported={isSpeechSupported}
+            onToggle={() => toggleMic()}
+            labelStart={t('tikabot.mic.start')}
+            labelStop={t('tikabot.mic.stop')}
+            labelUnsupported={t('tikabot.mic.unsupported')}
           />
           <button
             type="button"
@@ -348,7 +437,7 @@ export function CommandPalette() {
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2">
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2">
           {results.length === 0 ? (
             <p
               className={`px-4 py-10 text-center text-sm text-neutral-500 dark:text-neutral-400 ${
@@ -379,6 +468,7 @@ export function CommandPalette() {
                     <button
                       type="button"
                       role="option"
+                      data-palette-index={idx}
                       aria-selected={isSelected}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => activate(item)}

@@ -6,6 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { SCHEDULE_VERSION, scheduledDoseIdFor, seriesIdFor } from '../lib/doseLedger';
+import { todayISO, toISODate } from '../lib/format';
 import {
   calculateAge,
   calculateScheduledDate,
@@ -21,8 +22,7 @@ import {
 describe('Smart Vaccination Scheduler', () => {
   describe('calculateAge', () => {
     it('should calculate age correctly for newborn', () => {
-      const today = new Date();
-      const dob = today.toISOString().split('T')[0];
+      const dob = todayISO();
       const age = calculateAge(dob);
 
       expect(age.days).toBe(0);
@@ -35,7 +35,7 @@ describe('Smart Vaccination Scheduler', () => {
       const today = new Date();
       const dob = new Date(today);
       dob.setDate(dob.getDate() - 42); // 6 weeks = 42 days
-      const age = calculateAge(dob.toISOString().split('T')[0]);
+      const age = calculateAge(toISODate(dob));
 
       expect(age.days).toBe(42);
       expect(age.weeks).toBe(6);
@@ -45,7 +45,7 @@ describe('Smart Vaccination Scheduler', () => {
       const today = new Date();
       const dob = new Date(today);
       dob.setMonth(dob.getMonth() - 9);
-      const age = calculateAge(dob.toISOString().split('T')[0]);
+      const age = calculateAge(toISODate(dob));
 
       expect(age.months).toBe(9);
     });
@@ -54,7 +54,7 @@ describe('Smart Vaccination Scheduler', () => {
       const today = new Date();
       const dob = new Date(today);
       dob.setFullYear(dob.getFullYear() - 1);
-      const age = calculateAge(dob.toISOString().split('T')[0]);
+      const age = calculateAge(toISODate(dob));
 
       expect(age.years).toBe(1);
     });
@@ -90,7 +90,7 @@ describe('Smart Vaccination Scheduler', () => {
     });
 
     it('should return due-today when scheduled date is today', () => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = todayISO();
       const status = determineVaccineStatus(today);
       expect(status).toBe('due-today');
     });
@@ -110,7 +110,7 @@ describe('Smart Vaccination Scheduler', () => {
 
   describe('generatePersonalizedSchedule', () => {
     it('should generate schedule for newborn with no records', () => {
-      const dob = new Date().toISOString().split('T')[0];
+      const dob = todayISO();
       const records = {};
       const schedule = generatePersonalizedSchedule(dob, records);
 
@@ -214,7 +214,7 @@ describe('Smart Vaccination Scheduler', () => {
       const dob = new Date(today);
       dob.setDate(dob.getDate() - 30); // 30 days ago
       const records = {};
-      const schedule = generatePersonalizedSchedule(dob.toISOString().split('T')[0], records);
+      const schedule = generatePersonalizedSchedule(toISODate(dob), records);
 
       const upcomingDose = schedule.find((d) => d.status === 'upcoming');
       if (upcomingDose) {
@@ -309,7 +309,7 @@ describe('Smart Vaccination Scheduler', () => {
     });
 
     it('should return zero stats for empty records', () => {
-      const dob = new Date().toISOString().split('T')[0];
+      const dob = todayISO();
       const records = {};
       const stats = calculateVaccinationStats(dob, records);
 
@@ -370,7 +370,7 @@ describe('Smart Vaccination Scheduler', () => {
     });
 
     it('should return empty array when no vaccines are overdue', () => {
-      const dob = new Date().toISOString().split('T')[0];
+      const dob = todayISO();
       const records = {};
       const overdue = getOverdueVaccinations(dob, records);
 
@@ -387,7 +387,7 @@ describe('Smart Vaccination Scheduler', () => {
       const validation = validateCatchUpSchedule(
         dob,
         'bcg',
-        futureDate.toISOString().split('T')[0],
+        toISODate(futureDate),
         {},
       );
 
@@ -412,7 +412,7 @@ describe('Smart Vaccination Scheduler', () => {
       const validation = validateCatchUpSchedule(
         dob,
         'invalid-vaccine',
-        futureDate.toISOString().split('T')[0],
+        toISODate(futureDate),
         {},
       );
 

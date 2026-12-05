@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Phone, PhoneOff, Radio, Volume2 } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff, Radio, Volume2, WifiOff } from 'lucide-react';
 
+import { useOnlineStatus } from '../../hooks';
 import { useI18n } from '../../i18n';
 
 interface VoiceTurn {
@@ -44,6 +45,7 @@ function pcm16Base64ToFloat32(base64: string): Float32Array {
 export function LiveVoicePanel({ profileContextSummary }: LiveVoicePanelProps) {
   const { t, language } = useI18n();
   const isBangla = language === 'bn';
+  const online = useOnlineStatus();
 
   const [status, setStatus] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
   const [muted, setMuted] = useState(false);
@@ -305,6 +307,7 @@ export function LiveVoicePanel({ profileContextSummary }: LiveVoicePanelProps) {
             <button
               type="button"
               onClick={() => void startSession()}
+              disabled={!online}
               className="btn-primary btn-sm"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
@@ -354,6 +357,18 @@ export function LiveVoicePanel({ profileContextSummary }: LiveVoicePanelProps) {
           ))
         )}
       </div>
+
+      {!online && (
+        <p
+          role="status"
+          className="mt-3 flex items-center gap-2 rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className={isBangla ? 'font-bangla' : undefined}>
+            {t('tikabot.offlineVoiceNotice')}
+          </span>
+        </p>
+      )}
 
       {errorMsg && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300" role="alert">

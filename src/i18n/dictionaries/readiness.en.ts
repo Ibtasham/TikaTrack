@@ -50,5 +50,7 @@ export const en: TranslationDictionary = {
   'cmd.group.vaccines': 'Vaccines (Clinical Monographs)',
   'cmd.group.centres': 'Verified Centres (64 Districts)',
   'cmd.group.stages': 'All-Ages Schedule Milestones',
+  'cmd.askBot': 'Ask TikaBot: “{0}”',
+  'cmd.askBotSubtitle': 'Get an instant bilingual answer or ask by voice',
   'cmd.footerHint': '↑↓ to navigate · Enter to open · Esc to close',
 };

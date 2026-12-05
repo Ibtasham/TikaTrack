@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   BookmarkCheck,
@@ -22,14 +23,21 @@ import {
   Square,
   UserRound,
   Volume2,
+  WifiOff,
 } from 'lucide-react';
 
 import { LiveVoicePanel } from '../components/tikabot/LiveVoicePanel';
 import { PosterStudio } from '../components/tikabot/PosterStudio';
+import { VoiceInputButton } from '../components/VoiceInputButton';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfiles } from '../contexts/ProfilesContext';
 import { useToast } from '../contexts/ToastContext';
-import { usePersistentState } from '../hooks';
+import {
+  useOnlineStatus,
+  usePersistentState,
+  useSpeechRecognition,
+  type VoiceRecognitionErrorCode,
+} from '../hooks';
 import { useI18n } from '../i18n';
 import { buildBotContext, renderBotContext, shouldPersonalise } from '../lib/botContext';
 import { copyToClipboard } from '../lib/exporters';
@@ -39,9 +47,11 @@ import {
   confidenceBand,
   getDocument,
   getKnowledgeBase,
+  matchConversationalIntent,
   suggestedQuestions,
 } from '../lib/ragEngine';
 import { faqDatabase } from '../data/tikabot';
+import { buildQuickReplies } from '../lib/quickReplies';
 import { saveStudioNoteToFirestore } from '../services/cloudSync';
 import type { ChatMessage } from '../types';
 import type { Language } from '../i18n/types';
@@ -90,12 +100,16 @@ export default function TikabotPage() {
   const toast = useToast();
   const { firebaseUser, getFirebaseIdToken } = useAuth();
   const { profiles } = useProfiles();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isBangla = language === 'bn';
 
+  const online = useOnlineStatus();
   const [studioTab, setStudioTab] = useState<StudioTab>('chat');
   const [engine, setEngine] = useState<EngineKind>('gemini');
+  const effectiveEngine: EngineKind = online ? engine : 'offline';
   const [tier, setTier] = useState<GeminiTier>('balanced');
   const [useSearch, setUseSearch] = useState(true);
+  const handledUrlQueryRef = useRef<string | null>(null);
 
   const [messages, setMessages] = usePersistentState<ChatMessage[]>(
     HISTORY_KEY,
@@ -117,6 +131,42 @@ export default function TikabotPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const typingTimer = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const draftPrefixRef = useRef('');
+
+  const handleVoiceError = useCallback(
+    (code: VoiceRecognitionErrorCode) => {
+      if (code === 'unsupported') {
+        toast.info(t('tikabot.mic.unsupported'));
+      } else if (code === 'not-allowed') {
+        toast.error(t('tikabot.mic.permissionDenied'));
+      } else if (code === 'no-speech') {
+        toast.info(t('tikabot.mic.noSpeech'));
+      } else {
+        toast.error(t('tikabot.mic.error'));
+      }
+    },
+    [t, toast],
+  );
+
+  const {
+    isSupported: isSpeechSupported,
+    isListening: isMicListening,
+    stop: stopMic,
+    toggle: toggleMic,
+  } = useSpeechRecognition({
+    language,
+    onStart: () => {
+      draftPrefixRef.current = draft.trim();
+    },
+    onTranscript: (spoken) => {
+      const prefix = draftPrefixRef.current;
+      setDraft(prefix ? `${prefix} ${spoken}` : spoken);
+    },
+    onEnd: () => {
+      inputRef.current?.focus();
+    },
+    onError: handleVoiceError,
+  });
 
   const suggestions = useMemo(() => suggestedQuestions(language, 4), [language]);
 
@@ -128,6 +178,16 @@ export default function TikabotPage() {
   const renderedContext = useMemo(
     () => (personalContext ? renderBotContext(personalContext, language) : undefined),
     [personalContext, language],
+  );
+
+  const quickReplies = useMemo(
+    () =>
+      buildQuickReplies({
+        messages: messages as PersistedBotMessage[],
+        language,
+        profileName: personalContext?.memberName ?? null,
+      }),
+    [messages, language, personalContext?.memberName],
   );
 
   const corpusSize = useMemo(() => getKnowledgeBase().length, []);
@@ -144,6 +204,9 @@ export default function TikabotPage() {
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -189,6 +252,10 @@ export default function TikabotPage() {
       const text = question.trim();
       if (!text || thinking) return;
 
+      if (isMicListening) {
+        stopMic();
+      }
+
       const priorHistory = messages.slice(-12).map((m) => ({
         role: m.role === 'user' ? ('user' as const) : ('model' as const),
         text: m.text,
@@ -207,11 +274,13 @@ export default function TikabotPage() {
       }
       setThinking(true);
 
+      const conversationalReply = matchConversationalIntent(text, language as Language);
       const useOfflineOnly =
         options.forceOffline ||
-        engine === 'offline' ||
+        effectiveEngine === 'offline' ||
         import.meta.env?.MODE === 'test' ||
-        (typeof navigator !== 'undefined' && navigator.onLine === false);
+        !online ||
+        conversationalReply !== null;
 
       if (useOfflineOnly) {
         typingTimer.current = window.setTimeout(() => {
@@ -254,8 +323,8 @@ export default function TikabotPage() {
         if (!response.ok) {
           const hasApiErrorPayload =
             typeof data.code === 'string' || typeof data.error === 'string';
-          if (response.status === 404 && !hasApiErrorPayload) {
-            // Static host (e.g., GitHub Pages) with no backend /api server.
+          if ((response.status === 404 && !hasApiErrorPayload) || data.code === 'MISSING_API_KEY') {
+            // Static host or unconfigured Gemini key: answer seamlessly via Offline KB.
             const fallbackMsg = runOfflineRag(text);
             setMessages((previous) => [...previous, fallbackMsg].slice(-MAX_HISTORY));
             toast.info(t('tikabot.fallbackUsed'));
@@ -322,14 +391,17 @@ export default function TikabotPage() {
       }
     },
     [
-      engine,
+      effectiveEngine,
       getFirebaseIdToken,
+      isMicListening,
       language,
       messages,
+      online,
       personalContext,
       renderedContext,
       runOfflineRag,
       setMessages,
+      stopMic,
       t,
       thinking,
       tier,
@@ -337,6 +409,17 @@ export default function TikabotPage() {
       useSearch,
     ],
   );
+
+  useEffect(() => {
+    const incomingQuery = searchParams.get('q')?.trim();
+    if (!incomingQuery || handledUrlQueryRef.current === incomingQuery) return;
+    handledUrlQueryRef.current = incomingQuery;
+    setStudioTab('chat');
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    setSearchParams(next, { replace: true });
+    void ask(incomingQuery);
+  }, [ask, searchParams, setSearchParams]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -347,6 +430,26 @@ export default function TikabotPage() {
     setMessages([]);
     setDraft('');
     setApiError(null);
+  };
+
+  const handleCopyChat = async () => {
+    if (messages.length === 0) return;
+    const userLabel = isBangla ? 'আপনি' : 'You';
+    const botLabel = isBangla ? 'টিকাবট' : 'TikaBot';
+    const transcript = (messages as PersistedBotMessage[])
+      .map((entry) => {
+        const speaker = entry.role === 'user' ? userLabel : botLabel;
+        const body = entry.personalised ? `${entry.text}\n${entry.personalised}` : entry.text;
+        return `${speaker}: ${body}`;
+      })
+      .join('\n\n');
+
+    const ok = await copyToClipboard(transcript);
+    if (ok) {
+      toast.success(t('tikabot.chatCopied'));
+    } else {
+      toast.error(t('common.status.error'));
+    }
   };
 
   const handleCopyAnswer = async (id: string, text: string, personalised?: string) => {
@@ -363,10 +466,41 @@ export default function TikabotPage() {
     }
   };
 
+  const speakWithBrowserTts = (id: string, text: string): boolean => {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      typeof SpeechSynthesisUtterance === 'undefined'
+    ) {
+      return false;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const cleanText = text.replace(/[*_`#>]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = language === 'bn' ? 'bn-BD' : 'en-US';
+      utterance.onend = () => {
+        setSpeakingId((curr) => (curr === id ? null : curr));
+      };
+      utterance.onerror = () => {
+        setSpeakingId((curr) => (curr === id ? null : curr));
+      };
+      window.speechSynthesis.speak(utterance);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const handleSpeak = async (id: string, text: string) => {
-    if (speakingId === id && audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
+    if (speakingId === id) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       setSpeakingId(null);
       return;
     }
@@ -375,8 +509,20 @@ export default function TikabotPage() {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
 
     setSpeakingId(id);
+
+    if (!online) {
+      if (!speakWithBrowserTts(id, text)) {
+        setSpeakingId(null);
+        toast.error(t('tikabot.ttsError'));
+      }
+      return;
+    }
+
     try {
       const res = await fetch('/api/ai/tts', {
         method: 'POST',
@@ -403,6 +549,9 @@ export default function TikabotPage() {
       };
       await audio.play();
     } catch (err) {
+      if (speakWithBrowserTts(id, text)) {
+        return;
+      }
       setSpeakingId(null);
       toast.error(err instanceof Error && err.message ? err.message : t('tikabot.ttsError'));
     }
@@ -506,8 +655,10 @@ export default function TikabotPage() {
               <div className="segmented-group">
                 <button
                   type="button"
+                  disabled={!online}
                   onClick={() => setEngine('gemini')}
-                  className={`segmented-tab ${engine === 'gemini' ? 'segmented-tab-active' : ''}`}
+                  title={!online ? t('tikabot.offlineActiveNote') : undefined}
+                  className={`segmented-tab ${effectiveEngine === 'gemini' ? 'segmented-tab-active' : ''} disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('tikabot.engine.gemini')}</span>
@@ -515,44 +666,53 @@ export default function TikabotPage() {
                 <button
                   type="button"
                   onClick={() => setEngine('offline')}
-                  className={`segmented-tab ${engine === 'offline' ? 'segmented-tab-active' : ''}`}
+                  className={`segmented-tab ${effectiveEngine === 'offline' ? 'segmented-tab-active' : ''}`}
                 >
                   <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('tikabot.engine.offline')}</span>
                 </button>
               </div>
 
-              {engine === 'gemini' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="segmented-group">
-                    {(['fast', 'balanced', 'deep'] as const).map((modeOption) => (
-                      <button
-                        key={modeOption}
-                        type="button"
-                        onClick={() => setTier(modeOption)}
-                        className={`segmented-tab ${tier === modeOption ? 'segmented-tab-active' : ''}`}
-                      >
-                        {t(`tikabot.tier.${modeOption}`)}
-                      </button>
-                    ))}
-                  </div>
+              {!online ? (
+                <p
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 ${isBangla ? 'font-bangla' : ''}`}
+                >
+                  <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('tikabot.offlineActiveNote')}</span>
+                </p>
+              ) : (
+                effectiveEngine === 'gemini' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="segmented-group">
+                      {(['fast', 'balanced', 'deep'] as const).map((modeOption) => (
+                        <button
+                          key={modeOption}
+                          type="button"
+                          onClick={() => setTier(modeOption)}
+                          className={`segmented-tab ${tier === modeOption ? 'segmented-tab-active' : ''}`}
+                        >
+                          {t(`tikabot.tier.${modeOption}`)}
+                        </button>
+                      ))}
+                    </div>
 
-                  {tier !== 'fast' && (
-                    <button
-                      type="button"
-                      onClick={() => setUseSearch((v) => !v)}
-                      aria-pressed={useSearch}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
-                        useSearch
-                          ? 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
-                          : 'border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
-                      }`}
-                    >
-                      <Globe className="h-3 w-3" aria-hidden="true" />
-                      <span>{t('tikabot.searchGrounding')}</span>
-                    </button>
-                  )}
-                </div>
+                    {tier !== 'fast' && (
+                      <button
+                        type="button"
+                        onClick={() => setUseSearch((v) => !v)}
+                        aria-pressed={useSearch}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                          useSearch
+                            ? 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
+                            : 'border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
+                        }`}
+                      >
+                        <Globe className="h-3 w-3" aria-hidden="true" />
+                        <span>{t('tikabot.searchGrounding')}</span>
+                      </button>
+                    )}
+                  </div>
+                )
               )}
             </div>
 
@@ -696,7 +856,7 @@ export default function TikabotPage() {
 
                       {!isUser && (
                         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-neutral-200 pt-2 dark:border-neutral-700">
-                          {bot.confidence !== undefined && (
+                          {bot.confidence !== undefined && bot.category !== 'conversation' && (
                             <span
                               className={`status-inline tabular-nums ${bandTextClass(bot.confidence)}`}
                               title={`${t('tikabot.confidence')}: ${Math.round(bot.confidence * 100)}%`}
@@ -798,14 +958,17 @@ export default function TikabotPage() {
                         </div>
                       )}
 
-                      {!isUser && bot.confidence !== undefined && band(bot.confidence) === 'low' && (
-                        <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span className={isBangla ? 'font-bangla' : undefined}>
-                            {t('tracker.medicalAdvice')}
-                          </span>
-                        </p>
-                      )}
+                      {!isUser &&
+                        bot.confidence !== undefined &&
+                        bot.category !== 'conversation' &&
+                        band(bot.confidence) === 'low' && (
+                          <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className={isBangla ? 'font-bangla' : undefined}>
+                              {t('tracker.medicalAdvice')}
+                            </span>
+                          </p>
+                        )}
                     </div>
 
                     {isUser && (
@@ -895,7 +1058,11 @@ export default function TikabotPage() {
                 <select
                   id="tikabot-context"
                   className="input-field w-auto min-h-[36px] py-1 text-xs"
-                  value={contextProfileId ?? ''}
+                  value={
+                    profiles.some((profile) => profile.id === contextProfileId)
+                      ? (contextProfileId ?? '')
+                      : ''
+                  }
                   onChange={(event) => setContextProfileId(event.target.value || null)}
                 >
                   <option value="">{t('tikabot.context.everyone')}</option>
@@ -917,28 +1084,67 @@ export default function TikabotPage() {
               onSubmit={handleSubmit}
               className="border-t border-neutral-200 bg-white p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-900"
             >
+              {quickReplies.length > 0 && (
+                <div
+                  role="region"
+                  aria-label={t('tikabot.quickReplies.label')}
+                  className="mb-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                >
+                  {quickReplies.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      disabled={thinking}
+                      onClick={() => void ask(chip.query)}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        chip.kind === 'greeting'
+                          ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100/80 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/50'
+                          : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300'
+                      } ${isBangla ? 'font-bangla' : ''}`}
+                    >
+                      {chip.kind === 'greeting' && (
+                        <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{chip.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex items-end gap-2">
                 <label className="sr-only" htmlFor="tikabot-input">
                   {t('tikabot.inputPlaceholder')}
                 </label>
-                <textarea
-                  id="tikabot-input"
-                  ref={inputRef}
-                  rows={1}
-                  className="input-field max-h-32 min-h-[44px] flex-1 resize-y"
-                  placeholder={t('tikabot.inputPlaceholder')}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
-                      event.preventDefault();
-                      void ask(draft);
-                    }
-                  }}
-                />
+                <div className="relative flex-1">
+                  <textarea
+                    id="tikabot-input"
+                    ref={inputRef}
+                    rows={1}
+                    className="input-field max-h-32 min-h-[44px] w-full resize-y pr-11"
+                    placeholder={t('tikabot.inputPlaceholder')}
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault();
+                        void ask(draft);
+                      }
+                    }}
+                  />
+                  <div className="absolute right-1.5 bottom-1.5">
+                    <VoiceInputButton
+                      isListening={isMicListening}
+                      isSupported={isSpeechSupported}
+                      onToggle={() => toggleMic()}
+                      labelStart={t('tikabot.mic.start')}
+                      labelStop={t('tikabot.mic.stop')}
+                      labelUnsupported={t('tikabot.mic.unsupported')}
+                    />
+                  </div>
+                </div>
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="btn-primary whitespace-nowrap shrink-0"
                   disabled={thinking || draft.trim().length === 0}
                   aria-label={t('tikabot.send')}
                 >
@@ -947,7 +1153,17 @@ export default function TikabotPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="btn-ghost shrink-0"
+                  onClick={() => void handleCopyChat()}
+                  disabled={messages.length === 0}
+                  aria-label={t('tikabot.copyChat')}
+                  title={t('tikabot.copyChat')}
+                >
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost shrink-0"
                   onClick={handleClear}
                   disabled={messages.length === 0}
                   aria-label={t('tikabot.clear')}
@@ -956,6 +1172,15 @@ export default function TikabotPage() {
                   <Eraser className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
+
+              {isMicListening && (
+                <p
+                  className={`mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 ${isBangla ? 'font-bangla' : ''}`}
+                  aria-live="polite"
+                >
+                  {t('tikabot.mic.listening')}
+                </p>
+              )}
 
               <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
                 <span className={isBangla ? 'font-bangla' : undefined}>{t('tikabot.disclaimer')}</span>{' '}

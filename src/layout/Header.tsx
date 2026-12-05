@@ -26,6 +26,7 @@ import {
 
 import { InstallButton } from '../components/InstallButton';
 import Logo from '../components/Logo';
+import { OfflineIndicator } from '../components/OfflineIndicator';
 import { TextSizeButton } from '../components/TextSizeButton';
 import { ThemePicker } from '../components/ThemePicker';
 import { useAuth } from '../contexts/AuthContext';
@@ -150,6 +151,8 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:ml-0">
+          <OfflineIndicator />
+
           <button
             type="button"
             onClick={openCommandPalette}

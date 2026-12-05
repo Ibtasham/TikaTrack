@@ -426,3 +426,23 @@ export function useLocalNotifications(): LocalNotificationSnapshot {
     getLocalNotificationSnapshot,
   );
 }
+
+export {
+  CRITICAL_BATTERY_THRESHOLD,
+  useBatteryStatus,
+  type BatteryManagerLike,
+  type BatteryStatusState,
+  type UseBatteryStatusOptions,
+} from './useBatteryStatus';
+
+export {
+  getSpeechRecognitionConstructor,
+  isSpeechRecognitionSupported,
+  speechRecognitionLocale,
+  useSpeechRecognition,
+  type SpeechRecognitionConstructor,
+  type SpeechRecognitionInstance,
+  type UseSpeechRecognitionOptions,
+  type UseSpeechRecognitionResult,
+  type VoiceRecognitionErrorCode,
+} from './useSpeechRecognition';

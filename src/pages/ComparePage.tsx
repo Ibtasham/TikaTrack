@@ -1,16 +1,18 @@
-import { useMemo, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { Printer, Scale, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Check, Copy, Printer, Scale, SlidersHorizontal, X } from 'lucide-react';
 
 import { useToast } from '../contexts/ToastContext';
 import { usePersistentState } from '../hooks';
 import { useI18n } from '../i18n';
 import { getVaccineClinicalProfile } from '../data/vaccineClinicalDetails';
 import { allVaccines, vaccineColors, type Vaccine } from '../data/vaccines';
-import { printElement } from '../lib/exporters';
+import { copyToClipboard, printElement } from '../lib/exporters';
+import { appUrl } from '../lib/share';
 import { STORAGE_KEYS } from '../lib/storage';
 
 const MAX_COMPARE = 3;
+const VALID_VACCINE_IDS = new Set(allVaccines.map((vaccine) => vaccine.id));
 
 /** Rows of the comparison table: a label key plus how to read it off a vaccine. */
 const ATTRIBUTES: Array<{
@@ -47,21 +49,73 @@ function isIdList(value: unknown): value is string[] {
 /**
  * `/compare` — side-by-side vaccine comparison.
  *
- * The selection is persisted, so "add to comparison" on a vaccine detail page
- * survives a reload and the page is deep-linkable by state rather than by URL
- * (the comparison is a scratchpad, not a document).
+ * The selection is persisted and also reflected in `?ids=bcg,pentavalent` so
+ * comparisons can be bookmarked or shared directly.
  */
 export default function ComparePage() {
   const { t, language } = useI18n();
   const toast = useToast();
   const isBangla = language === 'bn';
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [selectedIds, setSelectedIds] = usePersistentState<string[]>(
     STORAGE_KEYS.compare,
     [],
     isIdList,
   );
+  const [differencesOnly, setDifferencesOnly] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
+  const lastIdsParamRef = useRef<string | null>(null);
+
+  // Hydrate comparison list from `?ids=` deep links when present or changed externally.
+  useEffect(() => {
+    const rawIds = searchParams.get('ids');
+    if (rawIds === null) {
+      if (lastIdsParamRef.current === null) {
+        lastIdsParamRef.current = '';
+      }
+      return;
+    }
+    if (rawIds === lastIdsParamRef.current) return;
+
+    const parsed = Array.from(
+      new Set(
+        rawIds
+          .split(',')
+          .map((part) => part.trim())
+          .filter((id) => VALID_VACCINE_IDS.has(id)),
+      ),
+    ).slice(0, MAX_COMPARE);
+
+    const normalized = parsed.join(',');
+    lastIdsParamRef.current = normalized;
+    if (parsed.length > 0) {
+      setSelectedIds(parsed);
+    }
+    if (normalized !== rawIds) {
+      const next = new URLSearchParams(searchParams);
+      if (normalized) {
+        next.set('ids', normalized);
+      } else {
+        next.delete('ids');
+      }
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, setSelectedIds]);
+
+  const updateSelection = (nextIds: string[]) => {
+    setSelectedIds(nextIds);
+    const normalized = nextIds.slice(0, MAX_COMPARE).join(',');
+    lastIdsParamRef.current = normalized;
+    const next = new URLSearchParams(searchParams);
+    if (normalized) {
+      next.set('ids', normalized);
+    } else {
+      next.delete('ids');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const selected = useMemo(
     () =>
@@ -72,25 +126,59 @@ export default function ComparePage() {
     [selectedIds],
   );
 
+  // Differences-only toggle only applies when comparing 2+ vaccines.
+  useEffect(() => {
+    if (selected.length < 2 && differencesOnly) {
+      setDifferencesOnly(false);
+    }
+  }, [selected.length, differencesOnly]);
+
   const candidates = useMemo(
     () => allVaccines.filter((vaccine) => !selectedIds.includes(vaccine.id)),
     [selectedIds],
   );
+
+  const visibleAttributes = useMemo(() => {
+    if (!differencesOnly || selected.length < 2) return ATTRIBUTES;
+    return ATTRIBUTES.filter(({ key, read }) => {
+      if (key === 'name') return false;
+      const values = selected.map((vaccine) =>
+        (key === 'category'
+          ? t(`vaccines.category.${vaccine.category}`)
+          : read(vaccine, language)
+        ).trim(),
+      );
+      return new Set(values).size > 1;
+    });
+  }, [differencesOnly, selected, language, t]);
 
   const add = (id: string) => {
     if (selectedIds.length >= MAX_COMPARE) {
       toast.warning(t('compare.limit', MAX_COMPARE));
       return;
     }
-    setSelectedIds([...selectedIds, id]);
+    updateSelection([...selectedIds, id]);
   };
 
-  const remove = (id: string) => setSelectedIds(selectedIds.filter((entry) => entry !== id));
+  const remove = (id: string) => updateSelection(selectedIds.filter((entry) => entry !== id));
 
   const handlePrint = () => {
     if (!tableRef.current) return;
     const opened = printElement(tableRef.current, t('compare.title'));
     if (!opened) toast.error(t('common.status.error'));
+  };
+
+  const handleCopyShareLink = async () => {
+    const idsParam = selected.map((vaccine) => vaccine.id).join(',');
+    const shareUrl = `${appUrl('/compare')}${idsParam ? `?ids=${idsParam}` : ''}`;
+    const copied = await copyToClipboard(shareUrl);
+    if (copied) {
+      setLinkCopied(true);
+      toast.success(t('compare.linkCopied'));
+      setTimeout(() => setLinkCopied(false), 2000);
+    } else {
+      toast.error(t('common.status.error'));
+    }
   };
 
   return (
@@ -126,9 +214,13 @@ export default function ComparePage() {
             </p>
           </div>
           {selectedIds.length > 0 && (
-            <button type="button" className="btn-ghost btn-sm" onClick={() => setSelectedIds([])}>
+            <button
+              type="button"
+              className="btn-ghost btn-sm whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => updateSelection([])}
+            >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('compare.clear')}
+              <span className={isBangla ? 'font-bangla' : undefined}>{t('compare.clear')}</span>
             </button>
           )}
         </div>
@@ -159,9 +251,7 @@ export default function ComparePage() {
               const colour = vaccineColors[vaccine.color] ?? vaccineColors.emerald;
               return (
                 <li key={vaccine.id}>
-                  <span
-                    className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
-                  >
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
                     <span className={`h-2 w-2 rounded-full ${colour.bg}`} aria-hidden="true" />
                     <span className={isBangla ? 'font-bangla' : undefined}>
                       {vaccine.name[language]}
@@ -170,7 +260,7 @@ export default function ComparePage() {
                       type="button"
                       onClick={() => remove(vaccine.id)}
                       aria-label={`${t('compare.remove')}: ${vaccine.name.en}`}
-                      className="rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200/70 hover:text-neutral-800 dark:hover:bg-neutral-700 dark:hover:text-white"
+                      className="cursor-pointer rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200/70 hover:text-neutral-800 dark:hover:bg-neutral-700 dark:hover:text-white"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -194,66 +284,105 @@ export default function ComparePage() {
         </div>
       ) : (
         <>
-          <div className="mt-6 flex justify-end gap-3 no-print">
-            <button type="button" className="btn-secondary btn-sm" onClick={handlePrint}>
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2 no-print">
+            {selected.length >= 2 && (
+              <button
+                type="button"
+                aria-pressed={differencesOnly}
+                className={`btn-sm whitespace-nowrap shrink-0 cursor-pointer ${
+                  differencesOnly ? 'btn-primary' : 'btn-secondary'
+                }`}
+                onClick={() => setDifferencesOnly((prev) => !prev)}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('compare.differencesOnly')}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-secondary btn-sm whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handleCopyShareLink}
+            >
+              {linkCopied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className={isBangla ? 'font-bangla' : undefined}>{t('compare.copyLink')}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-secondary btn-sm whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handlePrint}
+            >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('compare.print')}
+              <span className={isBangla ? 'font-bangla' : undefined}>{t('compare.print')}</span>
             </button>
           </div>
 
-          <div ref={tableRef} className="card mt-3 overflow-hidden print-area">
-            <div className="table-scroll">
-              <table className="w-full min-w-[40rem] border-collapse text-sm">
-                <caption className="sr-only">{t('compare.title')}</caption>
-                <thead>
-                  <tr className="border-b border-neutral-200 bg-neutral-50/90 dark:border-neutral-800 dark:bg-neutral-800/80">
-                    <th
-                      scope="col"
-                      className={`px-4 py-3 text-left text-xs font-semibold tracking-wider text-neutral-500 uppercase dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
-                    >
-                      {t('compare.attribute')}
-                    </th>
-                    {selected.map((vaccine) => (
+          {visibleAttributes.length === 0 ? (
+            <div className="card-padded mt-3 text-center">
+              <p className={`text-sm text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}>
+                {t('compare.allIdentical')}
+              </p>
+            </div>
+          ) : (
+            <div ref={tableRef} className="card mt-3 overflow-hidden print-area">
+              <div className="table-scroll">
+                <table className="w-full min-w-[40rem] border-collapse text-sm">
+                  <caption className="sr-only">{t('compare.title')}</caption>
+                  <thead>
+                    <tr className="border-b border-neutral-200 bg-neutral-50/90 dark:border-neutral-800 dark:bg-neutral-800/80">
                       <th
-                        key={vaccine.id}
                         scope="col"
-                        className={`px-4 py-3 text-left font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+                        className={`px-4 py-3 text-left text-xs font-semibold tracking-wider text-neutral-500 uppercase dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
                       >
-                        <Link to={`/vaccines/${vaccine.id}`} className="link">
-                          {vaccine.name[language]}
-                        </Link>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {ATTRIBUTES.map(({ key, read }) => (
-                    <tr
-                      key={key}
-                      className="align-top transition-colors odd:bg-white even:bg-neutral-50/40 dark:odd:bg-neutral-900 dark:even:bg-neutral-900/60"
-                    >
-                      <th
-                        scope="row"
-                        className={`px-4 py-3 text-left text-xs font-semibold whitespace-nowrap text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
-                      >
-                        {t(`compare.attribute.${key}`)}
+                        {t('compare.attribute')}
                       </th>
                       {selected.map((vaccine) => (
-                        <td
+                        <th
                           key={vaccine.id}
-                          className={`px-4 py-3 text-neutral-800 tabular-nums dark:text-neutral-100 ${isBangla ? 'font-bangla' : ''}`}
+                          scope="col"
+                          className={`px-4 py-3 text-left font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
                         >
-                          {key === 'category'
-                            ? t(`vaccines.category.${vaccine.category}`)
-                            : read(vaccine, language)}
-                        </td>
+                          <Link to={`/vaccines/${vaccine.id}`} className="link">
+                            {vaccine.name[language]}
+                          </Link>
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                    {visibleAttributes.map(({ key, read }) => (
+                      <tr
+                        key={key}
+                        className="align-top transition-colors odd:bg-white even:bg-neutral-50/40 dark:odd:bg-neutral-900 dark:even:bg-neutral-900/60"
+                      >
+                        <th
+                          scope="row"
+                          className={`px-4 py-3 text-left text-xs font-semibold whitespace-nowrap text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+                        >
+                          {t(`compare.attribute.${key}`)}
+                        </th>
+                        {selected.map((vaccine) => (
+                          <td
+                            key={vaccine.id}
+                            className={`px-4 py-3 text-neutral-800 tabular-nums dark:text-neutral-100 ${isBangla ? 'font-bangla' : ''}`}
+                          >
+                            {key === 'category'
+                              ? t(`vaccines.category.${vaccine.category}`)
+                              : read(vaccine, language)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          )}
 
           <p className="mt-4 text-xs text-neutral-500 dark:text-neutral-400 no-print">
             <span className={isBangla ? 'font-bangla' : undefined}>
