@@ -275,5 +275,21 @@ export const en: TranslationDictionary = {
   'tracker.timeline.all': 'All ({0})',
   'tracker.timeline.showAll': 'Show all {0} events',
   'tracker.timeline.showRecent': 'Show fewer',
+  'tracker.aefi.eyebrow': 'AEFI Post-Vaccination Triage',
+  'tracker.aefi.title': 'Side-effect & symptom checker',
+  'tracker.aefi.subtitle':
+    'Select the vaccine given, onset timing, and any observed reaction for instant DGHS-aligned home care or 16263 urgent guidance.',
+  'tracker.aefi.reset': 'Clear selection',
+  'tracker.aefi.vaccineLabel': 'Vaccine administered',
+  'tracker.aefi.timingLabel': 'When symptoms started',
+  'tracker.aefi.symptomsLabel': 'Observed symptoms (select all that apply)',
+  'tracker.aefi.downloadNote': 'Download clinic note',
+  'tracker.aefi.noteDownloaded': 'Clinical triage note downloaded',
+  'tracker.aefi.vaccineGuidance': 'Vaccine-specific guidance',
+  'tracker.sample.cta': 'Load sample Bangladesh family',
+  'tracker.sample.hint':
+    'Preview TikaTrack immediately with a sample infant (15 weeks) and adult household — stored locally and erasable anytime.',
+  'tracker.sample.loaded': 'Loaded sample family (Ayaan & Nusrat Rahman)',
 };
+
 

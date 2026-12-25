@@ -272,5 +272,21 @@ export const bn: TranslationDictionary = {
   'tracker.timeline.all': 'সব ({0})',
   'tracker.timeline.showAll': 'সব {0}টি ইভেন্ট দেখুন',
   'tracker.timeline.showRecent': 'সংক্ষিপ্ত দেখুন',
+  'tracker.aefi.eyebrow': 'টিকা-পরবর্তী পার্শ্বপ্রতিক্রিয়া যাচাই (AEFI)',
+  'tracker.aefi.title': 'পার্শ্বপ্রতিক্রিয়া ও উপসর্গ যাচাই',
+  'tracker.aefi.subtitle':
+    'প্রদত্ত টিকা, উপসর্গ শুরুর সময় ও লক্ষণ নির্বাচন করে তাৎক্ষণিক ঘরোয়া যত্ন বা ১৬২৬৩ জরুরি পরামর্শ দেখুন।',
+  'tracker.aefi.reset': 'সব নির্বাচন মুছুন',
+  'tracker.aefi.vaccineLabel': 'কোন টিকা দেওয়া হয়েছে',
+  'tracker.aefi.timingLabel': 'কখন উপসর্গ শুরু হয়েছে',
+  'tracker.aefi.symptomsLabel': 'দেখা দেওয়া উপসর্গসমূহ (প্রযোজ্য সবগুলো বেছে নিন)',
+  'tracker.aefi.downloadNote': 'ক্লিনিক নোট ডাউনলোড',
+  'tracker.aefi.noteDownloaded': 'ক্লিনিক্যাল ট্রায়াজ নোট ডাউনলোড হয়েছে',
+  'tracker.aefi.vaccineGuidance': 'টিকা-ভিত্তিক পরামর্শ',
+  'tracker.sample.cta': 'নমুনা বাংলাদেশি পরিবার লোড করুন',
+  'tracker.sample.hint':
+    '১৫ সপ্তাহের শিশু ও প্রাপ্তবয়স্ক সদস্যের নমুনা রেকর্ড দিয়ে তাৎক্ষণিকভাবে টিকাট্র্যাক পরীক্ষা করুন — সবকিছু ডিভাইসেই থাকে এবং যেকোনো সময় মুছে ফেলা যায়।',
+  'tracker.sample.loaded': 'নমুনা পরিবার লোড হয়েছে (আয়ান ও নুসরাত রহমান)',
 };
+
 

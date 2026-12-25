@@ -648,19 +648,19 @@ export default function RemindersPage() {
                       const name = vaccineName.get(reminder.vaccineId);
                       const dueDate = parseISODate(reminder.scheduledDate);
                       const delta = dueDate ? daysBetween(startOfToday(), dueDate) : 0;
-                      const accentBar =
-                        group === 'overdue'
-                          ? 'border-l-2 border-l-red-500'
-                          : group === 'dueToday'
-                            ? 'border-l-2 border-l-amber-500'
-                            : group === 'done'
-                              ? 'border-l-2 border-l-emerald-500 opacity-85'
+                      const rowTone =
+                        group === 'done'
+                          ? 'opacity-80'
+                          : group === 'overdue'
+                            ? 'bg-red-50/35 dark:bg-red-950/15'
+                            : group === 'dueToday'
+                              ? 'bg-amber-50/35 dark:bg-amber-950/15'
                               : '';
 
                       return (
                         <li
                           key={reminder.id}
-                          className={`flex flex-wrap items-start gap-3 px-4 py-3.5 ${accentBar}`}
+                          className={`flex flex-wrap items-start gap-3 px-4 py-3.5 ${rowTone}`}
                         >
                           <div className="min-w-0 flex-1">
                             <p

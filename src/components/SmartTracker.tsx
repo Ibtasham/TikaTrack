@@ -23,17 +23,17 @@ import {
   Pencil,
   CalendarCheck2,
   ClipboardPlus,
-  HeartPulse,
-  Phone,
-  Stethoscope,
+  Sparkles,
   Activity,
 } from 'lucide-react';
+import { AefiSymptomChecker } from './AefiSymptomChecker';
 import { ChildGrowthTracker } from './ChildGrowthTracker';
 import { DoseHistory } from './DoseHistory';
 import { DoseRecorder } from './DoseRecorder';
 import { MemberActions } from './MemberActions';
 import { ProtectionMatrix } from './ProtectionMatrix';
 import { ConfirmDialog } from './ui/ConfirmDialog';
+import { createSampleBangladeshFamily } from '../lib/sampleFamily';
 import {
   analyzeSchedule,
   generateFamilyTimeline,
@@ -87,10 +87,17 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
         : profiles[0]?.id) || '',
   );
 
-  // Add member form state
-  const [showAddProfile, setShowAddProfile] = useState(false);
+  // Add member form state (supports ?dob=YYYY-MM-DD&add=1 prefill)
+  const initialDobParam = searchParams.get('dob');
+  const validInitialDob =
+    initialDobParam && isValidISODate(initialDobParam) && initialDobParam <= todayISO()
+      ? initialDobParam
+      : '';
+  const [showAddProfile, setShowAddProfile] = useState(
+    () => Boolean(validInitialDob) || searchParams.get('add') === '1',
+  );
   const [newProfileName, setNewProfileName] = useState('');
-  const [newProfileDob, setNewProfileDob] = useState('');
+  const [newProfileDob, setNewProfileDob] = useState(validInitialDob);
   const [newRelationship, setNewRelationship] = useState<ProfileRelationship>('child');
   const [newGender, setNewGender] = useState<ProfileGender>('female');
 
@@ -161,7 +168,7 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
     }
   }, [profiles, selectedProfile]);
 
-  // React to deep-link query params (?member=&view=&vaccine=&dose=&action=record)
+  // React to deep-link query params (?member=&view=&vaccine=&dose=&action=record&dob=&add=1)
   useEffect(() => {
     const currentSearch = searchParams.toString();
     const member = searchParams.get('member');
@@ -169,6 +176,8 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
     const vaccine = searchParams.get('vaccine');
     const dose = searchParams.get('dose') ?? '';
     const action = searchParams.get('action');
+    const dobParam = searchParams.get('dob');
+    const addParam = searchParams.get('add');
 
     // Only apply URL params when search string actually changes or pending member hydrates,
     // so subsequent dose edits don't snap the user back to an older URL member/view.
@@ -191,6 +200,15 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
       }
     }
 
+    const hasValidDob = Boolean(dobParam && isValidISODate(dobParam) && dobParam <= todayISO());
+    const hasAddAction = hasValidDob || addParam === '1';
+    if (hasValidDob && dobParam) {
+      setNewProfileDob(dobParam);
+    }
+    if (hasAddAction) {
+      setShowAddProfile(true);
+    }
+
     const hasRecordAction = Boolean(vaccine || action === 'record');
     if (hasRecordAction) {
       setPrefillDose({
@@ -203,13 +221,15 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
       setViewMode(viewParam);
     }
 
-    if (hasRecordAction || viewParam) {
+    if (hasRecordAction || viewParam || hasAddAction) {
       // Clean transient deep-link params so tab switches and reloads behave predictably
       const next = new URLSearchParams(searchParams);
       next.delete('vaccine');
       next.delete('dose');
       next.delete('action');
       next.delete('view');
+      next.delete('dob');
+      next.delete('add');
       lastSearchStringRef.current = next.toString();
       setSearchParams(next, { replace: true });
     }
@@ -785,11 +805,48 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
 
       {/* Empty State */}
       {profiles.length === 0 && !showAddProfile && (
-        <div className="card-padded p-10 text-center">
+        <div className="card-padded p-8 text-center sm:p-10">
           <Users className="mx-auto mb-3 h-12 w-12 text-neutral-300 dark:text-neutral-600" />
-          <p className={`text-neutral-600 dark:text-neutral-300 ${isBangla ? 'font-bangla' : ''}`}>
+          <p className={`text-neutral-700 dark:text-neutral-200 font-medium ${isBangla ? 'font-bangla' : ''}`}>
             {t('tracker.noProfiles')}
           </p>
+          <p
+            className={`mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[var(--tt-ink-muted)] ${
+              isBangla ? 'font-bangla' : ''
+            }`}
+          >
+            {t('tracker.sample.hint')}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowAddProfile(true)}
+              className="btn-primary whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span className={isBangla ? 'font-bangla' : undefined}>
+                {t('tracker.addProfile')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const sample = createSampleBangladeshFamily();
+                if (sample.length === 0) return;
+                setProfiles(sample);
+                setSelectedProfile(sample[0].id);
+                setShowAddProfile(false);
+                triggerHaptic('success');
+                toast.success(t('tracker.sample.loaded'));
+              }}
+              className="btn-secondary whitespace-nowrap"
+            >
+              <Sparkles className="h-4 w-4 text-[var(--tt-accent)]" aria-hidden="true" />
+              <span className={isBangla ? 'font-bangla' : undefined}>
+                {t('tracker.sample.cta')}
+              </span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1423,49 +1480,8 @@ export default function SmartTracker({ profiles, setProfiles }: SmartTrackerProp
           {/* Every dose this member has, with correction and deletion. */}
           <DoseHistory profile={currentProfile} />
 
-          {/* Post-Vaccination Care & Safety Reference */}
-          <div className="card-padded no-print">
-            <h3
-              className={`flex items-center gap-2 font-bold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
-            >
-              <HeartPulse className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              {t('tracker.care.title')}
-            </h3>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-                <p
-                  className={`text-sm font-bold text-emerald-900 dark:text-emerald-200 ${isBangla ? 'font-bangla' : ''}`}
-                >
-                  {t('tracker.care.normalTitle')}
-                </p>
-                <p
-                  className={`mt-1.5 text-xs leading-relaxed text-emerald-900/85 dark:text-emerald-100/85 ${isBangla ? 'font-bangla' : ''}`}
-                >
-                  {t('tracker.care.normalBody')}
-                </p>
-              </div>
-              <div className="rounded-xl border border-red-200 bg-red-50/70 p-4 dark:border-red-900 dark:bg-red-950/30">
-                <p
-                  className={`flex items-center gap-1.5 text-sm font-bold text-red-900 dark:text-red-200 ${isBangla ? 'font-bangla' : ''}`}
-                >
-                  <Stethoscope className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {t('tracker.care.urgentTitle')}
-                </p>
-                <p
-                  className={`mt-1.5 text-xs leading-relaxed text-red-900/85 dark:text-red-100/85 ${isBangla ? 'font-bangla' : ''}`}
-                >
-                  {t('tracker.care.urgentBody')}
-                </p>
-                <a
-                  href="tel:16263"
-                  className="btn-sm mt-3 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
-                >
-                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                  16263
-                </a>
-              </div>
-            </div>
-          </div>
+          {/* Interactive AEFI Post-Vaccination Symptom & Care Triage */}
+          <AefiSymptomChecker profileName={currentProfile.name} />
         </div>
       )}
 

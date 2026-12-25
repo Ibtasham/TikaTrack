@@ -152,4 +152,14 @@ export const en: TranslationDictionary = {
   'home.explorer.openSchedule': 'Full lifespan schedule',
   'home.explorer.trackThisAge': 'Start tracking',
   'home.explorer.vaccinesDueCount': '{0} doses at this visit',
+  'home.explorer.dobLabel': 'Quick date-of-birth EPI check',
+  'home.explorer.presetNewborn': 'Newborn',
+  'home.explorer.presetSixWeeks': '6 Weeks',
+  'home.explorer.presetNineMonths': '9 Months',
+  'home.explorer.dobAgePrefix': 'Age',
+  'home.explorer.dobDueOrOverdue': '{0} due / overdue now',
+  'home.explorer.dobNextDue': 'Next: {0} ({1})',
+  'home.explorer.dobAllDone': 'All core EPI doses complete',
+  'home.explorer.saveProfile': 'Save to tracker',
 };
+

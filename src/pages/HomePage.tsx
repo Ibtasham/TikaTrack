@@ -26,8 +26,21 @@ import { allVaccinationCentres } from '../data/vaccinationCentres';
 import { allVaccines, schedule } from '../data/vaccines';
 import { useI18n } from '../i18n';
 import { openCommandPalette } from '../lib/commandPalette';
-import { localiseNumber } from '../lib/format';
-import { calculateVaccinationStats } from '../lib/smartScheduler';
+import {
+  addDays,
+  formatAge,
+  formatDate,
+  isValidISODate,
+  localiseNumber,
+  startOfToday,
+  todayISO,
+  toISODate,
+} from '../lib/format';
+import {
+  analyzeSchedule,
+  calculateVaccinationStats,
+  milestoneDoseName,
+} from '../lib/smartScheduler';
 
 interface Feature {
   to: string;
@@ -107,6 +120,9 @@ export default function HomePage() {
 
   const [epiStageIdx, setEpiStageIdx] = useState(0);
   const [panelView, setPanelView] = useState<'household' | 'explorer'>('household');
+  const [previewDob, setPreviewDob] = useState<string>(() =>
+    toISODate(addDays(startOfToday(), -42)),
+  );
 
   const stats = useMemo(() => {
     const districts = new Set(allVaccinationCentres.map((centre) => centre.district));
@@ -136,6 +152,23 @@ export default function HomePage() {
 
   const activeEpiStage = schedule[epiStageIdx] ?? schedule[0];
   const showingExplorer = profiles.length === 0 || panelView === 'explorer';
+
+  const dobPreview = useMemo(() => {
+    if (!previewDob || !isValidISODate(previewDob) || previewDob > todayISO()) return null;
+    const analysis = analyzeSchedule(previewDob);
+    if (!analysis.dobValid) return null;
+    const attention = analysis.dueToday.length + analysis.potentiallyOverdue.length;
+    const nextDose = analysis.dueToday[0] ?? analysis.upcoming[0] ?? null;
+    return {
+      ageLabel: formatAge(previewDob, language),
+      attention,
+      nextDose,
+    };
+  }, [previewDob, language]);
+
+  const applyDobPreset = (daysAgo: number) => {
+    setPreviewDob(toISODate(addDays(startOfToday(), -daysAgo)));
+  };
 
   return (
     <>
@@ -289,7 +322,7 @@ export default function HomePage() {
                       className={`mt-1 text-2xl font-bold tabular-nums ${
                         familyOverview.overdue > 0
                           ? 'text-red-600 dark:text-red-400'
-                          : 'text-neutral-900 dark:text-white'
+                          : 'text-[var(--tt-ink)]'
                       }`}
                     >
                       {localiseNumber(familyOverview.overdue + familyOverview.dueToday, language)}
@@ -360,11 +393,11 @@ export default function HomePage() {
                         <li key={`${activeEpiStage.ageDays}-${item.name.en}`} className="py-1.5 first:pt-0 last:pb-0">
                           <Link
                             to={`/vaccines/${item.id}`}
-                            className="group flex items-center justify-between gap-2 text-xs font-semibold text-neutral-800 hover:text-emerald-700 dark:text-neutral-200 dark:hover:text-emerald-400"
+                            className="group flex items-center justify-between gap-2 text-xs font-semibold text-[var(--tt-ink)] hover:text-[var(--tt-accent)]"
                           >
                             <span className="inline-flex items-center gap-2 truncate">
                               <Syringe
-                                className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                                className="h-3.5 w-3.5 shrink-0 text-[var(--tt-accent)]"
                                 aria-hidden="true"
                               />
                               <span className={`truncate ${isBangla ? 'font-bangla' : ''}`}>
@@ -372,7 +405,7 @@ export default function HomePage() {
                               </span>
                             </span>
                             <ArrowRight
-                              className="h-3 w-3 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:group-hover:text-emerald-400"
+                              className="h-3 w-3 shrink-0 text-[var(--tt-ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--tt-accent)]"
                               aria-hidden="true"
                             />
                           </Link>
@@ -382,6 +415,93 @@ export default function HomePage() {
                   </div>
                 )}
 
+                {/* Quick Date-of-Birth EPI Preview */}
+                <div className="rounded-lg border border-[var(--tt-border)] bg-[var(--tt-subtle)] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="home-quick-dob"
+                      className={`text-[11px] font-semibold tracking-wider text-[var(--tt-ink-muted)] uppercase ${
+                        isBangla ? 'font-bangla' : ''
+                      }`}
+                    >
+                      {t('home.explorer.dobLabel')}
+                    </label>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {[
+                        { daysAgo: 0, key: 'home.explorer.presetNewborn' },
+                        { daysAgo: 42, key: 'home.explorer.presetSixWeeks' },
+                        { daysAgo: 274, key: 'home.explorer.presetNineMonths' },
+                      ].map((preset) => {
+                        const presetDate = toISODate(addDays(startOfToday(), -preset.daysAgo));
+                        const isSelected = previewDob === presetDate;
+                        return (
+                          <button
+                            key={preset.key}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => applyDobPreset(preset.daysAgo)}
+                            className={`cursor-pointer rounded border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                              isSelected
+                                ? 'border-[var(--tt-accent)] bg-[var(--tt-accent-soft)] text-[var(--tt-accent-ink)]'
+                                : 'border-[var(--tt-border)] bg-[var(--tt-card)] text-[var(--tt-ink-muted)] hover:text-[var(--tt-ink)]'
+                            } ${isBangla ? 'font-bangla' : ''}`}
+                          >
+                            {t(preset.key)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <input
+                      id="home-quick-dob"
+                      type="date"
+                      value={previewDob}
+                      max={todayISO()}
+                      onChange={(e) => setPreviewDob(e.target.value)}
+                      className="input-field min-w-0 flex-1 py-1.5 text-xs tabular-nums"
+                    />
+                    {dobPreview && (
+                      <Link
+                        to={`/tracker?dob=${encodeURIComponent(previewDob)}&add=1`}
+                        className="btn-primary btn-sm whitespace-nowrap shrink-0"
+                      >
+                        <span className={isBangla ? 'font-bangla' : undefined}>
+                          {t('home.explorer.saveProfile')}
+                        </span>
+                      </Link>
+                    )}
+                  </div>
+
+                  {dobPreview && (
+                    <div
+                      className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--tt-border)] pt-2 text-xs ${
+                        isBangla ? 'font-bangla' : ''
+                      }`}
+                    >
+                      <span className="font-semibold text-[var(--tt-ink)]">
+                        {t('home.explorer.dobAgePrefix')}: {dobPreview.ageLabel}
+                      </span>
+                      <span className="font-semibold tabular-nums text-[var(--tt-accent)]">
+                        {t(
+                          'home.explorer.dobDueOrOverdue',
+                          localiseNumber(dobPreview.attention, language),
+                        )}
+                      </span>
+                      <span className="w-full truncate text-[11px] text-[var(--tt-ink-muted)]">
+                        {dobPreview.nextDose
+                          ? t(
+                              'home.explorer.dobNextDue',
+                              milestoneDoseName(dobPreview.nextDose, language),
+                              formatDate(dobPreview.nextDose.scheduledDate, language),
+                            )
+                          : t('home.explorer.dobAllDone')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <Link to="/schedule" className="btn-link inline-flex items-center gap-1">
                     <span>{t('home.explorer.openSchedule')}</span>
@@ -389,7 +509,7 @@ export default function HomePage() {
                   </Link>
                   <Link
                     to="/tracker"
-                    className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                    className="font-semibold text-[var(--tt-accent)] hover:underline"
                   >
                     {t('home.explorer.trackThisAge')}
                   </Link>
@@ -462,7 +582,7 @@ export default function HomePage() {
           {/* Primary Clinical Workflows */}
           <div className="lg:col-span-7">
             <p
-              className={`mb-3 text-xs font-semibold tracking-wider text-neutral-500 uppercase dark:text-neutral-400 ${
+              className={`mb-3 text-xs font-semibold tracking-wider text-[var(--tt-ink-muted)] uppercase ${
                 isBangla ? 'font-bangla' : ''
               }`}
             >
@@ -606,7 +726,7 @@ export default function HomePage() {
         </Link>
         {profiles.length > 0 && (
           <p
-            className={`mt-4 text-sm text-neutral-500 dark:text-neutral-400 ${
+            className={`mt-4 text-sm text-[var(--tt-ink-muted)] ${
               isBangla ? 'font-bangla' : ''
             }`}
           >

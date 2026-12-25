@@ -152,4 +152,14 @@ export const bn: TranslationDictionary = {
   'home.explorer.openSchedule': 'পূর্ণাঙ্গ সূচি',
   'home.explorer.trackThisAge': 'ট্র্যাক শুরু করুন',
   'home.explorer.vaccinesDueCount': 'এই ধাপে {0}টি ডোজ',
+  'home.explorer.dobLabel': 'জন্ম তারিখ দিয়ে তাৎক্ষণিক ইপিআই যাচাই',
+  'home.explorer.presetNewborn': 'নবজাতক',
+  'home.explorer.presetSixWeeks': '৬ সপ্তাহ',
+  'home.explorer.presetNineMonths': '৯ মাস',
+  'home.explorer.dobAgePrefix': 'বয়স',
+  'home.explorer.dobDueOrOverdue': 'এখন প্রাপ্য / বকেয়া: {0}টি',
+  'home.explorer.dobNextDue': 'পরবর্তী: {0} ({1})',
+  'home.explorer.dobAllDone': 'সব মূল ইপিআই ডোজ সম্পন্ন',
+  'home.explorer.saveProfile': 'ট্র্যাকারে সংরক্ষণ করুন',
 };
+
