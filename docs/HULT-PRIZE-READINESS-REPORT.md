@@ -1,7 +1,7 @@
 # TikaTrack — Independent Engineering & Hult Prize Readiness Report
 
 **Audit Date:** 2026-12-30  
-**Scope:** Full-application audit covering C1–C8 plus Competition Upgrade Waves `12.1.0-upgrades` through `12.9.0-evidence-upgrade`.
+**Scope:** Full-application audit covering C1–C8 plus Competition Upgrade Waves `12.1.0-upgrades` through `12.10.0-evidence-pro`.
 
 ## Overall Readiness Verdict
 

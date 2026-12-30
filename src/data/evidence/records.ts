@@ -113,16 +113,6 @@ function verifiedProgrammeFact(value: string, sourceId: string, section?: string
   };
 }
 
-function registeredProgrammeFact(value: string, sourceId: string): Claim<string> {
-  return {
-    kind: 'programme-fact',
-    value,
-    evidence: [{ sourceId }],
-    reviewStatus: 'metadata-registered',
-    note: 'Headline and date confirmed from the publisher index; full article body awaiting review.',
-  };
-}
-
 function tx(en: string, bn: string): LocalizedText {
   return { en, bn };
 }
@@ -807,9 +797,15 @@ export const vaccineRecords: readonly VaccineRecord[] = [
         'Full article',
         'However, the measles outbreak in 2026 has highlighted persistent immunity gaps and vulnerabilities within the immunization system.',
       ),
-      registeredProgrammeFact(
-        'An emergency measles-rubella supplementary immunization activity was launched in April 2026 to protect over 1.2 million children.',
+      verifiedProgrammeFact(
+        'An emergency measles-rubella SIA launched on 5 April 2026 targeting over 1.2 million children aged 6m–5y across 30 upazilas in 18 high-risk districts, expanding nationwide from 3 May 2026.',
         'who-bd-mr-sia-2026',
+        'Full article',
+      ),
+      verifiedProgrammeFact(
+        'A Rohingya refugee camp measles-rubella campaign starting 26 April 2026 reached over 166,000 children aged 6m–<5y (93.7% target coverage).',
+        'who-bd-mr-sia-rohingya-2026',
+        'Full article',
       ),
     ],
     reviewStatus: 'evidence-verified',

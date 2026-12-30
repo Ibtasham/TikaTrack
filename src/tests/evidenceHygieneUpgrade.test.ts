@@ -8,12 +8,15 @@ import {
 } from '../data/evidence';
 import {
   buildConflictBriefMarkdown,
+  buildReReviewWatchlist,
   buildSourceAuditList,
   computeEvidenceHygiene,
   generateClinicianSignOffCsv,
   generateClinicianSignOffPacketMarkdown,
+  generatePrintableEvidenceBriefHtml,
 } from '../lib/evidenceAuditEngine';
 import {
+  createConflictResolutionDraft,
   createReviewDecision,
   deleteReviewOverride,
   exportReviewOverridesJson,
@@ -45,6 +48,29 @@ describe('Evidence hygiene deep-upgrade', () => {
     expect(covidRoadmap?.verification).toBe('fetched-and-reviewed');
   });
 
+  it('canonicalizes tetanus/pertussis WHO papers and verifies 2026 MR SIA reports', () => {
+    expect(getSource('who-pp-tetanus-2017')?.url).toBe(
+      'https://www.who.int/publications/i/item/tetanus-vaccines-who-position-paper-february-2017',
+    );
+    expect(getSource('who-pp-pertussis-2015')?.url).toBe(
+      'https://www.who.int/publications/i/item/WER9035',
+    );
+
+    const mrSia = getSource('who-bd-mr-sia-2026');
+    const mrRohingya = getSource('who-bd-mr-sia-rohingya-2026');
+    expect(mrSia?.verification).toBe('fetched-and-reviewed');
+    expect(mrRohingya?.verification).toBe('fetched-and-reviewed');
+
+    const hygiene = computeEvidenceHygiene('2026-12-30');
+    const depthPillar = hygiene.pillars.find((p) => p.id === 'review-depth');
+    if (depthPillar) {
+      expect(depthPillar.points).toBe(depthPillar.maxPoints);
+    } else {
+      const fullTextPillar = hygiene.pillars.find((p) => /full[- ]text|review depth/i.test(p.label.en));
+      expect(fullTextPillar?.points).toBe(fullTextPillar?.maxPoints);
+    }
+  });
+
   it('computes hygiene scorecard with zero blocking errors and transparent non-approval disclaimer', () => {
     const hygiene = computeEvidenceHygiene('2026-12-30');
     expect(hygiene.validatorReport.summary.errors).toBe(0);
@@ -66,6 +92,97 @@ describe('Evidence hygiene deep-upgrade', () => {
 
     const dghsGuard = rows.find((r) => r.source.id === 'dghs-homepage');
     expect(dghsGuard?.health).toBe('rejected-guard');
+  });
+
+  it('builds a sorted 5-year re-review watchlist and XSS-escaped printable HTML brief', () => {
+    const watchlist = buildReReviewWatchlist('2026-12-30');
+    expect(watchlist.length).toBeGreaterThan(5);
+    for (let i = 1; i < watchlist.length; i += 1) {
+      expect(watchlist[i].daysUntilDue).toBeGreaterThanOrEqual(watchlist[i - 1].daysUntilDue);
+    }
+    expect(watchlist.some((w) => w.status === 'overdue')).toBe(true);
+    expect(watchlist.some((w) => w.status === 'current')).toBe(true);
+
+    const hygiene = computeEvidenceHygiene('2026-12-30');
+    const claims = buildGovernedClaimCatalog('2026-12-30');
+    const poisonedConflict = {
+      ...conflicts[0],
+      status: 'unresolved' as const,
+      title: { en: '<script>alert(1)</script> Poisoned Conflict', bn: 'টেস্ট' },
+      requiredAction: 'Attach <img src=x onerror=alert(2)> primary circular',
+    };
+    const html = generatePrintableEvidenceBriefHtml(hygiene, claims, [poisonedConflict]);
+    expect(html).not.toContain('<script>alert(1)</script>');
+    expect(html).not.toContain('<img src=x onerror=alert(2)>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).toContain('&lt;img src=x onerror=alert(2)&gt;');
+    expect(html).toContain('Leave Blank Until Signed');
+    expect(html).toContain('BMDC');
+  });
+
+  it('validates local conflict resolution drafts and blocks AI roles, homepages, http URLs, and invalid dates', () => {
+    const ok = createConflictResolutionDraft({
+      conflictId: 'C-006',
+      primarySourceUrl: 'https://dghs.gov.bd/epi/circulars/2026-tcv-routine.pdf',
+      effectiveDate: '2026-04-01',
+      reviewerRole: 'Pediatric Specialist (Consultant)',
+      rationale: 'Verified routine TCV schedule transition circular signed by EPI.',
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.draft.conflictId).toBe('C-006');
+      expect(ok.draft.primarySourceUrl).toBe('https://dghs.gov.bd/epi/circulars/2026-tcv-routine.pdf');
+    }
+
+    expect(
+      createConflictResolutionDraft({
+        conflictId: 'C-006',
+        primarySourceUrl: 'https://dghs.gov.bd/epi/circular.pdf',
+        effectiveDate: '2026-04-01',
+        reviewerRole: 'Gemini Bot Reviewer',
+        rationale: 'Automated draft from LLM review.',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      createConflictResolutionDraft({
+        conflictId: 'C-006',
+        primarySourceUrl: 'https://dghs.gov.bd',
+        effectiveDate: '2026-04-01',
+        reviewerRole: 'Pediatric Specialist',
+        rationale: 'Root homepage should be rejected.',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      createConflictResolutionDraft({
+        conflictId: 'C-006',
+        primarySourceUrl: 'http://dghs.gov.bd/epi/circular.pdf',
+        effectiveDate: '2026-04-01',
+        reviewerRole: 'Pediatric Specialist',
+        rationale: 'Plain HTTP URL should be rejected.',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      createConflictResolutionDraft({
+        conflictId: 'C-006',
+        primarySourceUrl: 'https://dghs.gov.bd/epi/circular.pdf',
+        effectiveDate: '2026-13-45',
+        reviewerRole: 'Pediatric Specialist',
+        rationale: 'Invalid calendar date should fail.',
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      createConflictResolutionDraft({
+        conflictId: 'C-006',
+        primarySourceUrl: 'https://dghs.gov.bd/epi/circular.pdf',
+        effectiveDate: '2026-04-01',
+        reviewerRole: 'Pediatric Specialist',
+        rationale: 'Too short',
+      }).ok,
+    ).toBe(false);
   });
 
   it('round-trips valid human overrides while strictly blocking AI/automated VERIFIED imports', () => {

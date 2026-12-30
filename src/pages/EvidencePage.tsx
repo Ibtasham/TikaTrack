@@ -38,12 +38,16 @@ import {
 } from '../lib/evidenceAuditEngine';
 import {
   applyReviewOverrides,
+  createConflictResolutionDraft,
   createReviewDecision,
   deleteReviewOverride,
   generateGovernanceMarkdownReport,
+  loadConflictDrafts,
   loadReviewOverrides,
+  saveConflictDrafts,
   saveReviewOverrides,
   type ClaimReviewOverride,
+  type ConflictResolutionDraft,
 } from '../lib/evidenceReviewStore';
 
 type FilterMode = 'ALL' | GovernanceStatus | 'EXPIRED' | 'MISSING_URL' | 'MISSING_DATE';
@@ -93,6 +97,15 @@ export default function EvidencePage() {
   const [overrides, setOverrides] = useState<Record<string, ClaimReviewOverride>>(() =>
     loadReviewOverrides(),
   );
+  const [conflictDrafts, setConflictDrafts] = useState<Record<string, ConflictResolutionDraft>>(() =>
+    loadConflictDrafts(),
+  );
+  const [activeConflictId, setActiveConflictId] = useState<string | null>(null);
+  const [draftUrl, setDraftUrl] = useState('');
+  const [draftEffectiveDate, setDraftEffectiveDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [draftRole, setDraftRole] = useState('');
+  const [draftRationale, setDraftRationale] = useState('');
+  const [draftError, setDraftError] = useState<string | null>(null);
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const [filterMode, setFilterMode] = useState<FilterMode>('ALL');
   const [epiOnly, setEpiOnly] = useState(false);
@@ -273,6 +286,50 @@ export default function EvidencePage() {
     }
   };
 
+  const openConflictDraft = (conflictId: string) => {
+    if (activeConflictId === conflictId) {
+      setActiveConflictId(null);
+      setDraftError(null);
+      return;
+    }
+    const existing = conflictDrafts[conflictId];
+    setActiveConflictId(conflictId);
+    setDraftUrl(existing?.primarySourceUrl ?? '');
+    setDraftEffectiveDate(existing?.effectiveDate ?? new Date().toISOString().slice(0, 10));
+    setDraftRole(existing?.reviewerRole ?? '');
+    setDraftRationale(existing?.rationale ?? '');
+    setDraftError(null);
+  };
+
+  const handleSaveConflictDraft = (conflictId: string) => {
+    const res = createConflictResolutionDraft({
+      conflictId,
+      primarySourceUrl: draftUrl,
+      effectiveDate: draftEffectiveDate,
+      reviewerRole: draftRole,
+      rationale: draftRationale,
+    });
+    if (!res.ok) {
+      setDraftError(res.error);
+      return;
+    }
+    const next = { ...conflictDrafts, [conflictId]: res.draft };
+    setConflictDrafts(next);
+    saveConflictDrafts(next);
+    setDraftError(null);
+    setActiveConflictId(null);
+    toast.success(
+      isBangla
+        ? `${conflictId}-এর স্থানীয় ড্রাফট সংরক্ষিত হয়েছে`
+        : `Saved local resolution draft for ${conflictId}`,
+    );
+  };
+
+  const baseStatusById = useMemo(
+    () => new Map(baseCatalog.map((c) => [c.claimId, c.reviewStatus])),
+    [baseCatalog],
+  );
+
   const num = (value: number) => localiseNumber(value, language);
 
   return (
@@ -354,6 +411,7 @@ export default function EvidencePage() {
       <EvidenceHygienePanel
         hygiene={hygiene}
         claims={catalog}
+        conflicts={conflicts}
         overrides={overrides}
         onImportOverrides={handleImportOverrides}
         onQuickFilter={handleQuickFilter}
@@ -560,7 +618,11 @@ export default function EvidencePage() {
                         <>
                           {' · '}
                           <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                            Draft updated
+                            {baseStatusById.get(claim.claimId) !== claim.reviewStatus
+                              ? `${baseStatusById.get(claim.claimId)} → ${claim.reviewStatus}`
+                              : isBangla
+                                ? 'ড্রাফট হালনাগাদ'
+                                : 'Draft updated'}
                           </span>
                         </>
                       )}
@@ -846,18 +908,98 @@ export default function EvidencePage() {
                   <span className="font-mono text-[10px] text-[var(--tt-ink-muted)]">
                     {conflict.affectedLegacyIds.slice(0, 4).join(', ')}
                     {conflict.affectedLegacyIds.length > 4 ? ` +${conflict.affectedLegacyIds.length - 4}` : ''}
+                    {conflictDrafts[conflict.id] ? ' · DRAFT STAGED' : ''}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyConflictBrief(conflict)}
-                    className="link inline-flex items-center gap-1 text-[11px] font-semibold"
-                  >
-                    <Copy className="h-3 w-3" aria-hidden="true" />
-                    <span className={isBangla ? 'font-bangla' : undefined}>
-                      {isBangla ? 'ব্রিফ কপি করুন' : 'Copy Review Brief'}
-                    </span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {isOpen && (
+                      <button
+                        type="button"
+                        onClick={() => openConflictDraft(conflict.id)}
+                        className="link text-[11px] font-semibold"
+                      >
+                        <span className={isBangla ? 'font-bangla' : undefined}>
+                          {conflictDrafts[conflict.id]
+                            ? isBangla
+                              ? 'ড্রাফট সম্পাদনা'
+                              : 'Edit Draft'
+                            : isBangla
+                              ? 'সমাধান ড্রাফট'
+                              : 'Stage Draft'}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleCopyConflictBrief(conflict)}
+                      className="link inline-flex items-center gap-1 text-[11px] font-semibold"
+                    >
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      <span className={isBangla ? 'font-bangla' : undefined}>
+                        {isBangla ? 'ব্রিফ কপি করুন' : 'Copy Review Brief'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
+
+                {activeConflictId === conflict.id && (
+                  <div className="mt-3 space-y-2.5 rounded-lg border border-[var(--tt-border)] bg-[var(--tt-card)] p-3">
+                    <p className={`text-[11px] text-[var(--tt-ink-muted)] ${isBangla ? 'font-bangla' : ''}`}>
+                      {isBangla
+                        ? 'শুধুমাত্র স্থানীয় ড্রাফট — মূল দ্বন্দ্ব রেজিস্টার পরিবর্তন করে না।'
+                        : 'Local draft only — never modifies the canonical conflict register or bypasses human sign-off.'}
+                    </p>
+                    <input
+                      type="url"
+                      value={draftUrl}
+                      onChange={(e) => setDraftUrl(e.target.value)}
+                      placeholder="https://dghs.gov.bd/... (primary document URL)"
+                      className="input-field w-full text-xs"
+                    />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="date"
+                        value={draftEffectiveDate}
+                        onChange={(e) => setDraftEffectiveDate(e.target.value)}
+                        className="input-field w-full text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={draftRole}
+                        onChange={(e) => setDraftRole(e.target.value)}
+                        placeholder={isBangla ? 'চিকিৎসক / ইপিআই বিশেষজ্ঞের পদবি' : 'Human reviewer role'}
+                        className="input-field w-full text-xs"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={draftRationale}
+                      onChange={(e) => setDraftRationale(e.target.value)}
+                      placeholder={isBangla ? 'সমাধানের সংক্ষিপ্ত ভিত্তি ও সার্কুলার রেফারেন্স...' : 'Rationale and circular reference (min 10 chars)...'}
+                      className="input-field w-full text-xs"
+                    />
+                    {draftError && (
+                      <p className="text-[11px] font-medium text-rose-700 dark:text-rose-400" role="alert">
+                        {draftError}
+                      </p>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveConflictId(null)}
+                        className="btn-ghost btn-sm"
+                      >
+                        {isBangla ? 'বাতিল' : 'Cancel'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveConflictDraft(conflict.id)}
+                        className="btn-primary btn-sm"
+                      >
+                        {isBangla ? 'ড্রাফট সংরক্ষণ' : 'Save Draft'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

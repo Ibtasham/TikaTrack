@@ -393,3 +393,163 @@ export function generateClinicianSignOffCsv(claims: readonly GovernedClaim[]): s
 
   return [headers.join(','), ...rows].join('\n');
 }
+
+export interface ReReviewWatchlistItem {
+  sourceId: string;
+  title: string;
+  publisher: string;
+  url: string;
+  publicationDate: string;
+  fiveYearDueDate: string;
+  daysUntilDue: number;
+  status: 'overdue' | 'due-soon' | 'current';
+  note: string;
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Classifies every dated active source by its 5-year re-review deadline so
+ * medical advisors and judges can see exactly which WHO guidelines are overdue
+ * or approaching refresh.
+ */
+export function buildReReviewWatchlist(
+  referenceDate: string = DEFAULT_REF_DATE,
+): ReReviewWatchlistItem[] {
+  const refMs = Date.parse(referenceDate);
+  if (Number.isNaN(refMs)) return [];
+
+  const items: ReReviewWatchlistItem[] = [];
+  for (const source of sourceRegistry) {
+    if (source.verification === 'rejected-insufficient') continue;
+    if (!source.publicationDate) continue;
+    const pubMs = Date.parse(source.publicationDate);
+    if (Number.isNaN(pubMs)) continue;
+
+    const dueMs = pubMs + Math.round(365.25 * 5) * MS_PER_DAY;
+    const dueDate = new Date(dueMs).toISOString().slice(0, 10);
+    const daysUntilDue = Math.round((dueMs - refMs) / MS_PER_DAY);
+    const status: ReReviewWatchlistItem['status'] =
+      daysUntilDue < 0 ? 'overdue' : daysUntilDue <= 365 ? 'due-soon' : 'current';
+
+    const note =
+      source.id.startsWith('who-pp-') && status === 'overdue'
+        ? 'No newer WHO position paper edition located as of Dec 2026; confirm during clinician sign-off.'
+        : status === 'due-soon'
+          ? 'Approaching 5-year guideline refresh window within 12 months.'
+          : status === 'overdue'
+            ? 'Older than 5 years — verify whether a newer official edition supersedes it.'
+            : 'Published within the 5-year currency window.';
+
+    items.push({
+      sourceId: source.id,
+      title: source.title,
+      publisher: source.publisher,
+      url: source.url,
+      publicationDate: source.publicationDate,
+      fiveYearDueDate: dueDate,
+      daysUntilDue,
+      status,
+      note,
+    });
+  }
+
+  return items.sort((a, b) => a.daysUntilDue - b.daysUntilDue);
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Generates a standalone, printable 1-page Evidence Governance Brief (HTML)
+ * for Hult Prize judges and independent medical advisors. All dynamic fields
+ * are HTML-escaped and blank signature lines are left unsigned.
+ */
+export function generatePrintableEvidenceBriefHtml(
+  hygiene: EvidenceHygieneReport,
+  claims: readonly GovernedClaim[],
+  conflictList: readonly ConflictEntry[],
+): string {
+  const openConflicts = conflictList.filter((c) => c.status === 'unresolved');
+  const epiCount = claims.filter((c) => c.isBangladeshRoutineEpi).length;
+  const pendingCount = claims.filter((c) => c.reviewStatus !== 'VERIFIED').length;
+
+  const pillarRows = hygiene.pillars
+    .map(
+      (p) => `<tr>
+        <td>${escapeHtml(p.label.en)}</td>
+        <td style="text-align:right;font-family:monospace;font-weight:700">${p.points}/${p.maxPoints}</td>
+        <td style="color:#475569">${escapeHtml(p.detail.en)}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const conflictRows = openConflicts
+    .map(
+      (c) => `<li><strong>${escapeHtml(c.id)}</strong> — ${escapeHtml(c.title.en)}<br/><span style="color:#475569">Required: ${escapeHtml(c.requiredAction)}</span></li>`,
+    )
+    .join('');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TikaTrack Evidence Governance Brief</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; max-width: 820px; margin: 24px auto; padding: 0 20px; line-height: 1.45; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #334155; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin: 20px 0 8px; }
+  .meta { font-size: 12px; color: #475569; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; }
+  .kpi .lbl { font-size: 11px; color: #64748b; }
+  .kpi .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+  th { background: #f8fafc; font-size: 11px; text-transform: uppercase; }
+  .note { background: #fffbeb; border: 1px solid #fcd34d; padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-top: 12px; }
+  .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; font-size: 12px; }
+  .line { border-bottom: 1px solid #334155; height: 22px; margin-bottom: 4px; }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+  <h1>TikaTrack — Evidence Governance &amp; Clinical Review Brief</h1>
+  <div class="meta">Generated ${escapeHtml(hygiene.generatedAt)} · Schedule: <code>${escapeHtml(BANGLADESH_EPI_SCHEDULE_METADATA.scheduleVersion)}</code> · Knowledge Base ${escapeHtml(hygiene.validatorReport.knowledgeBaseVersion)}</div>
+
+  <div class="grid">
+    <div class="kpi"><div class="lbl">Metadata Hygiene</div><div class="val">${hygiene.score}/100 (${hygiene.grade})</div></div>
+    <div class="kpi"><div class="lbl">Blocking Errors</div><div class="val">${hygiene.validatorReport.summary.errors}</div></div>
+    <div class="kpi"><div class="lbl">Active Sources</div><div class="val">${hygiene.activeSources}</div></div>
+    <div class="kpi"><div class="lbl">Open Conflicts</div><div class="val">${openConflicts.length}</div></div>
+  </div>
+
+  <div class="note">
+    <strong>Clinical Safety Guarantee:</strong> The Hygiene Score measures source metadata and URL/date integrity only — it is <em>not</em> clinical approval. Zero AI models or automated scripts may promote claims to <code>VERIFIED</code>. Currently ${pendingCount} of ${claims.length} governed claims (${epiCount} Bangladesh routine EPI) await qualified human sign-off.
+  </div>
+
+  <h2>Hygiene Pillars</h2>
+  <table>
+    <thead><tr><th>Pillar</th><th style="text-align:right">Score</th><th>Detail</th></tr></thead>
+    <tbody>${pillarRows}</tbody>
+  </table>
+
+  <h2>Open Conflicts Requiring Primary DGHS Circulars</h2>
+  <ul style="font-size:12px;padding-left:18px">${conflictRows}</ul>
+
+  <h2>Independent Human Clinician Attestation (Leave Blank Until Signed)</h2>
+  <div class="sig">
+    <div><div class="line"></div>Clinician Name &amp; Credentials</div>
+    <div><div class="line"></div>BMDC / Council Registration No. (optional)</div>
+    <div><div class="line"></div>Signature</div>
+    <div><div class="line"></div>Review Date (YYYY-MM-DD)</div>
+  </div>
+</body>
+</html>`;
+}

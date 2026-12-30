@@ -1,21 +1,29 @@
 import { useRef, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   FileText,
   Info,
+  Printer,
   ShieldAlert,
   Upload,
 } from 'lucide-react';
 
 import type { GovernedClaim } from '../../data/evidence';
+import type { ConflictEntry } from '../../data/evidence/types';
 import { useI18n } from '../../i18n';
-import { localiseNumber } from '../../lib/format';
+import { formatDate, localiseNumber } from '../../lib/format';
 import {
+  buildReReviewWatchlist,
   generateClinicianSignOffCsv,
   generateClinicianSignOffPacketMarkdown,
+  generatePrintableEvidenceBriefHtml,
   type EvidenceHygieneReport,
 } from '../../lib/evidenceAuditEngine';
 import {
@@ -27,6 +35,7 @@ import {
 interface EvidenceHygienePanelProps {
   hygiene: EvidenceHygieneReport;
   claims: readonly GovernedClaim[];
+  conflicts: readonly ConflictEntry[];
   overrides: Record<string, ClaimReviewOverride>;
   onImportOverrides: (imported: Record<string, ClaimReviewOverride>, rejectedCount: number, errors: string[]) => void;
   onQuickFilter: (mode: 'MISSING_URL' | 'MISSING_DATE' | 'OUTDATED' | 'CONFLICTING') => void;
@@ -47,6 +56,7 @@ function downloadBlob(filename: string, content: string, mimeType: string) {
 export function EvidenceHygienePanel({
   hygiene,
   claims,
+  conflicts,
   overrides,
   onImportOverrides,
   onQuickFilter,
@@ -54,6 +64,7 @@ export function EvidenceHygienePanel({
   const { language } = useI18n();
   const isBangla = language === 'bn';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [watchlistOpen, setWatchlistOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<{
     tone: 'ok' | 'warn';
     message: string;
@@ -61,6 +72,9 @@ export function EvidenceHygienePanel({
 
   const num = (v: number) => localiseNumber(v, language);
   const overrideCount = Object.keys(overrides).length;
+  const watchlist = buildReReviewWatchlist(hygiene.generatedAt);
+  const overdueWatchlist = watchlist.filter((w) => w.status === 'overdue');
+  const dueSoonWatchlist = watchlist.filter((w) => w.status === 'due-soon');
 
   const gradeTone =
     hygiene.grade === 'A'
@@ -177,6 +191,22 @@ export function EvidenceHygienePanel({
             <FileText className="h-4 w-4" aria-hidden="true" />
             <span className={isBangla ? 'font-bangla' : undefined}>
               {isBangla ? 'চিকিৎসক সাইন-অফ প্যাকেট' : 'Sign-Off Packet (.md)'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              downloadBlob(
+                'tikatrack-evidence-brief.html',
+                generatePrintableEvidenceBriefHtml(hygiene, claims, conflicts),
+                'text/html',
+              )
+            }
+            className="btn-secondary btn-sm whitespace-nowrap"
+          >
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            <span className={isBangla ? 'font-bangla' : undefined}>
+              {isBangla ? 'প্রিন্ট ব্রিফ (.html)' : 'Printable Brief (.html)'}
             </span>
           </button>
           <button
@@ -318,6 +348,82 @@ export function EvidenceHygienePanel({
             </span>
           ))}
         </div>
+      </div>
+
+      {/* Expandable WHO 5-Year Re-Review Watchlist */}
+      <div className="mt-4 border-t border-[var(--tt-border)] pt-3">
+        <button
+          type="button"
+          onClick={() => setWatchlistOpen((v) => !v)}
+          aria-expanded={watchlistOpen}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg py-1 text-left text-xs font-semibold text-[var(--tt-ink)] hover:text-emerald-700 dark:hover:text-emerald-400"
+        >
+          <span className={`inline-flex items-center gap-1.5 ${isBangla ? 'font-bangla' : ''}`}>
+            <CalendarClock className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            {isBangla
+              ? `WHO ৫-বছরের পুনঃপর্যালোচনা সময়সূচি (${num(overdueWatchlist.length)} মেয়াদোত্তীর্ণ · ${num(dueSoonWatchlist.length)} আসন্ন)`
+              : `WHO 5-Year Re-Review Watchlist (${overdueWatchlist.length} overdue · ${dueSoonWatchlist.length} due within 12 mo)`}
+          </span>
+          {watchlistOpen ? (
+            <ChevronUp className="h-4 w-4 text-[var(--tt-ink-muted)]" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-[var(--tt-ink-muted)]" aria-hidden="true" />
+          )}
+        </button>
+
+        {watchlistOpen && (
+          <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--tt-border)]">
+            <table className="min-w-full divide-y divide-[var(--tt-border)] text-left text-xs">
+              <thead className="bg-[var(--tt-subtle)]/70 text-[11px] font-semibold uppercase tracking-wide text-[var(--tt-ink-muted)]">
+                <tr>
+                  <th className="px-3 py-2">{isBangla ? 'উৎস' : 'Source'}</th>
+                  <th className="px-3 py-2">{isBangla ? 'প্রকাশনা' : 'Published'}</th>
+                  <th className="px-3 py-2">{isBangla ? '৫-বছর মেয়াদ' : '5-Year Review Due'}</th>
+                  <th className="px-3 py-2">{isBangla ? 'অবস্থা' : 'Status'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--tt-border)] bg-[var(--tt-card)]">
+                {[...overdueWatchlist, ...dueSoonWatchlist].slice(0, 12).map((item) => (
+                  <tr key={item.sourceId}>
+                    <td className="px-3 py-2">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="link inline-flex items-center gap-1 font-medium"
+                      >
+                        {item.title}
+                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      </a>
+                      <p className="mt-0.5 text-[11px] text-[var(--tt-ink-muted)]">{item.note}</p>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-[var(--tt-ink)]">
+                      {formatDate(item.publicationDate, language)}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-[var(--tt-ink-muted)]">
+                      {formatDate(item.fiveYearDueDate, language)}
+                    </td>
+                    <td
+                      className={`px-3 py-2 whitespace-nowrap font-semibold tabular-nums ${
+                        item.status === 'overdue'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-sky-700 dark:text-sky-400'
+                      }`}
+                    >
+                      {item.status === 'overdue'
+                        ? isBangla
+                          ? `${num(Math.abs(item.daysUntilDue))} দিন বেশি`
+                          : `${Math.abs(item.daysUntilDue)}d overdue`
+                        : isBangla
+                          ? `${num(item.daysUntilDue)} দিন বাকি`
+                          : `in ${item.daysUntilDue}d`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );

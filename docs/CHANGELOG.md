@@ -8,6 +8,17 @@ Every "Fixed" entry below was verified against the original source tree before i
 was written — counts come from importing the data modules, and tool failures were
 reproduced with the original `package.json`.
 
+## [12.10.0-evidence-pro] — 2026-12-30
+
+### Changed
+- **Canonicalized remaining WHO Position Paper URLs (`src/data/evidence/sources.ts`)**: Upgraded `who-pp-tetanus-2017` (`https://www.who.int/publications/i/item/tetanus-vaccines-who-position-paper-february-2017`) and `who-pp-pertussis-2015` (`https://www.who.int/publications/i/item/WER9035`), eliminating remaining `/teams/...` portal URLs.
+- **Full-text review depth reached 100% (`src/data/evidence/sources.ts`, `records.ts`)**: Upgraded both 2026 WHO Bangladesh MR SIA reports (`who-bd-mr-sia-2026`, `who-bd-mr-sia-rohingya-2026`) from `metadata-registered` to `fetched-and-reviewed`, promoted the April 2026 SIA record fact (plus Rohingya camp 93.7% target coverage), and removed the unused `registeredProgrammeFact` helper. Active sources opened and reviewed: **50/50 (10/10 full-text pillar)**; metadata hygiene scorecard: **96/100 (Grade A)** with **0 blocking errors**.
+
+### Added
+- **WHO 5-Year Re-Review Watchlist & Printable Evidence Governance Brief (`src/lib/evidenceAuditEngine.ts`, `src/components/evidence/EvidenceHygienePanel.tsx`)**: Added `buildReReviewWatchlist()` classifying dated active sources (`overdue`, `due-soon` ≤12 months, `current`) and `generatePrintableEvidenceBriefHtml()` generating an XSS-escaped, standalone 1-page printable HTML brief with blank clinician attestation lines.
+- **Local Conflict Resolution Draft Staging & Status Diffs (`src/lib/evidenceReviewStore.ts`, `src/pages/EvidencePage.tsx`)**: Added `createConflictResolutionDraft()` (strictly blocking AI/automated roles, non-HTTPS/root-homepage URLs, invalid calendar ISO dates, and short rationales) plus inline `BASE → DRAFT` status diffs on overridden claim cards and `DRAFT STAGED` conflict markers. `C-005` and `C-006` remain unresolved pending primary DGHS PDFs.
+- **Expanded unit tests (`src/tests/evidenceHygieneUpgrade.test.ts`)**: Added coverage for canonical tetanus/pertussis URLs, 100% full-text review depth, sorted re-review watchlist, XSS escaping in printable HTML brief, and conflict draft validation (`8/8` passed).
+
 ## [12.9.0-evidence-upgrade] — 2026-12-30
 
 ### Changed

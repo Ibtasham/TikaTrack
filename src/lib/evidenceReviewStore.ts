@@ -331,3 +331,94 @@ export function generateGovernanceMarkdownReport(
   lines.push('');
   return lines.join('\n');
 }
+
+export const CONFLICT_DRAFTS_STORE_KEY = 'tikatrack.conflict-resolution-drafts.v1';
+
+export interface ConflictResolutionDraft {
+  conflictId: string;
+  primarySourceUrl: string;
+  effectiveDate: string;
+  reviewerRole: string;
+  rationale: string;
+  stagedAt: string;
+}
+
+export type ConflictDraftResult =
+  | { ok: true; draft: ConflictResolutionDraft }
+  | { ok: false; error: string };
+
+const AI_ACTOR_RE = /\b(ai|llm|gemini|gpt|claude|bot|assistant|automated)\b/i;
+
+/**
+ * Validates a local-only draft resolution for an open conflict.
+ * Enforces HTTPS non-homepage document URLs, ISO dates, and human reviewer roles.
+ */
+export function createConflictResolutionDraft(input: {
+  conflictId: string;
+  primarySourceUrl: string;
+  effectiveDate: string;
+  reviewerRole: string;
+  rationale: string;
+}): ConflictDraftResult {
+  const url = input.primarySourceUrl.trim();
+  const effectiveDate = input.effectiveDate.trim();
+  const reviewerRole = input.reviewerRole.trim();
+  const rationale = input.rationale.trim();
+
+  if (!reviewerRole) {
+    return { ok: false, error: 'A qualified human reviewer role is required.' };
+  }
+  if (AI_ACTOR_RE.test(reviewerRole)) {
+    return { ok: false, error: 'AI or automated roles cannot stage clinical conflict resolutions.' };
+  }
+  if (!/^https:\/\/[^/\s]+\/.+/.test(url)) {
+    return {
+      ok: false,
+      error: 'Enter an HTTPS document-level URL (not a root homepage).',
+    };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) {
+    return { ok: false, error: 'Effective date must be in YYYY-MM-DD format.' };
+  }
+  const parsedDate = new Date(`${effectiveDate}T00:00:00.000Z`);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== effectiveDate) {
+    return { ok: false, error: 'Effective date must be a valid calendar date.' };
+  }
+  if (rationale.length < 10) {
+    return { ok: false, error: 'Provide a concise rationale (at least 10 characters).' };
+  }
+
+  return {
+    ok: true,
+    draft: {
+      conflictId: input.conflictId,
+      primarySourceUrl: url,
+      effectiveDate,
+      reviewerRole,
+      rationale,
+      stagedAt: new Date().toISOString().slice(0, 10),
+    },
+  };
+}
+
+export function loadConflictDrafts(): Record<string, ConflictResolutionDraft> {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(CONFLICT_DRAFTS_STORE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, ConflictResolutionDraft>;
+  } catch {
+    return {};
+  }
+}
+
+export function saveConflictDrafts(drafts: Record<string, ConflictResolutionDraft>): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(CONFLICT_DRAFTS_STORE_KEY, JSON.stringify(drafts));
+  } catch {
+    // Storage quota or private browsing.
+  }
+}
