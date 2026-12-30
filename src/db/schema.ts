@@ -94,6 +94,91 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
+export const organizations = pgTable('organizations', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(), // 'clinic' | 'ngo' | 'csr' | 'centre'
+  name: text('name').notNull(),
+  verifiedStatus: text('verified_status').notNull().default('unverified'),
+  facilityCode: text('facility_code'),
+  publicKeyJwk: jsonb('public_key_jwk').$type<Record<string, unknown>>(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const orgMembers = pgTable('org_members', {
+  id: text('id').primaryKey(),
+  orgId: text('org_id')
+    .references(() => organizations.id, { onDelete: 'cascade' })
+    .notNull(),
+  userUid: text('user_uid')
+    .references(() => users.uid, { onDelete: 'cascade' })
+    .notNull(),
+  role: text('role').notNull(), // 'org_admin' | 'clinician' | 'chw' | 'viewer'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const cohorts = pgTable('cohorts', {
+  id: text('id').primaryKey(),
+  orgId: text('org_id')
+    .references(() => organizations.id, { onDelete: 'cascade' })
+    .notNull(),
+  name: text('name').notNull(),
+  startDate: text('start_date').notNull(),
+  targetChildren: integer('target_children').notNull().default(0),
+  consentProtocolVersion: text('consent_protocol_version').notNull().default('v1'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const outreachTasks = pgTable('outreach_tasks', {
+  id: text('id').primaryKey(),
+  orgId: text('org_id').notNull(),
+  cohortId: text('cohort_id'),
+  childRef: text('child_ref').notNull(),
+  antigenId: text('antigen_id').notNull(),
+  doseLabel: text('dose_label').notNull(),
+  dueDate: text('due_date').notNull(),
+  status: text('status').notNull().default('pending'),
+  assignedChwUid: text('assigned_chw_uid'),
+  consentRecorded: integer('consent_recorded').notNull().default(1),
+  attemptCount: integer('attempt_count').notNull().default(0),
+  barrierCode: text('barrier_code').notNull().default('none'),
+  rescheduledDate: text('rescheduled_date'),
+  logsJson: jsonb('logs_json').$type<unknown[]>().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const doseAttestations = pgTable('dose_attestations', {
+  id: text('id').primaryKey(),
+  orgId: text('org_id')
+    .references(() => organizations.id, { onDelete: 'cascade' })
+    .notNull(),
+  childRef: text('child_ref').notNull(),
+  vaccineId: text('vaccine_id').notNull(),
+  doseNumber: integer('dose_number'),
+  administeredDate: text('administered_date').notNull(),
+  batchNumber: text('batch_number'),
+  signerUid: text('signer_uid').notNull(),
+  signature: text('signature').notNull(),
+  publicKeyJwk: jsonb('public_key_jwk').$type<Record<string, unknown>>().notNull(),
+  signedAt: timestamp('signed_at').defaultNow().notNull(),
+  revokedAt: timestamp('revoked_at'),
+});
+
+export const notificationPreferences = pgTable('notification_preferences', {
+  id: text('id').primaryKey(),
+  userUid: text('user_uid')
+    .references(() => users.uid, { onDelete: 'cascade' })
+    .notNull(),
+  channel: text('channel').notNull(), // 'web_push' | 'email' | 'sms' | 'whatsapp'
+  destination: text('destination').notNull(),
+  enabled: integer('enabled').notNull().default(0),
+  consentAt: timestamp('consent_at'),
+  quietHoursStart: text('quiet_hours_start').notNull().default('22:00'),
+  quietHoursEnd: text('quiet_hours_end').notNull().default('07:00'),
+  language: text('language').notNull().default('en'),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({
   childProfiles: many(childProfiles),
   studioSessions: many(studioSessions),

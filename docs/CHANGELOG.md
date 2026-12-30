@@ -8,6 +8,119 @@ Every "Fixed" entry below was verified against the original source tree before i
 was written — counts come from importing the data modules, and tool failures were
 reproduced with the original `package.json`.
 
+## [12.9.0-evidence-upgrade] — 2026-12-30
+
+### Changed
+- **Upgraded PCV position paper to September 2025 (`src/data/evidence/sources.ts`, `records.ts`, `conflicts.ts`)**: Replaced superseded `who-pp-pcv-2019` with verified `who-pp-pcv-2025` (`https://www.who.int/publications/i/item/who-wer10039-411-437`, published `2025-09-26`, WER Vol. 100, No. 39, pp. 411–437).
+- **Canonicalized WHO & Gavi source citations (`src/data/evidence/sources.ts`)**: Upgraded `who-pp-rubella-2020`, `who-pp-hepb-2017`, and `who-pp-diphtheria-2017` to canonical WER/IRIS document URLs; verified `who-fs-malaria` (`2026-12-09`); replaced undated COVID emergencies landing page with `who-covid-sage-roadmap-2023` (`2023-11-10`); upgraded `gavi-bangladesh-country` from root domain to the official Bangladesh Country Hub URL; enriched `bss-bd-tcv-routine-2026` and `C-006` operational notes while honestly keeping `C-005` and `C-006` unresolved pending primary DGHS PDFs.
+- **Validator report improved (`docs/EVIDENCE-REVIEW.md`)**: Findings reduced from `167 → 160` (`0` blocking errors, `22` warnings down from `26`, `0` active non-document URLs).
+
+### Added
+- **Evidence Hygiene Audit Engine (`src/lib/evidenceAuditEngine.ts`)**: Computes a weighted `0–100` metadata hygiene scorecard (explicitly separate from clinical approval), enriched source audit rows, copyable conflict review briefs, and blank clinician sign-off packet exports (Markdown + RFC-4180 CSV with blank BMDC/signature fields).
+- **Gated override export/import & single-draft reset (`src/lib/evidenceReviewStore.ts`)**: Added `deleteReviewOverride()`, `exportReviewOverridesJson()`, and `importReviewOverridesJson()` passing every imported record through `createReviewDecision()` so tampered JSON cannot bypass the AI-approval block.
+- **Evidence page upgrades (`EvidenceHygienePanel.tsx`, `SourceRegistryPanel.tsx`, `EvidencePage.tsx`)**: Added hygiene scorecard, sign-off packet exports, gated JSON import, `Missing URL` / `No Pub Date` / source-id filters, copyable conflict review briefs, single-override clear button, and searchable source registry inspector.
+- **Unit tests (`src/tests/evidenceHygieneUpgrade.test.ts`)**: Verified source upgrades, 0 blocking errors, hygiene scoring, AI-blocked JSON import round-trip, and blank sign-off packet exports.
+
+## [12.8.0-offline-excellence] — 2026-12-30
+
+### Added
+- **Zero-Internet Family Phone Transfer Code (`OfflineTransferCard.tsx`, `offlineTransferCode.ts`)**: Unicode-safe (`TTX1:` base64url + 8-char SHA-256 checksum) copy/paste transfer code for moving a child's dose history between caregiver phones over SMS/WhatsApp/Bluetooth with no cloud account in `/tracker`.
+- **Unit tests (`src/tests/offlineTransfer.test.ts`)**: Verifies Bangla unicode round-trip, tamper checksum rejection, and prefix validation.
+
+### Changed
+- **Main bundle pushed strictly under 700 kB (`src/router.tsx`)**: Lazy-loaded `VaccinesPage`. Main entry `index` is now **693.38 kB** (down **800 kB / −53.6%** from original `1,493.03 kB`).
+
+## [12.7.0-dpg-besd] — 2026-12-30
+
+### Added
+- **WHO BeSD 4-Domain Diagnostic & Action Router (`WhoBesdPanel.tsx`, `whoBesd.ts`)**: Operationalizes Thinking & Feeling, Social Processes, Motivation, and Practical Issues; prioritizes access barriers over generic reminders and aggregates anonymous local domain shares in `/outreach` → `Risk & Playbook`.
+- **DPGA 9-Indicator Standard Self-Audit Matrix (`DpgaAuditPanel.tsx`, `dpgaCompliance.ts`)**: Honest self-assessment against all 9 Digital Public Goods Alliance indicators (including 9A/9B/9C Do No Harm), separating engineered safeguards from open licensing/ownership items in `/evidence`.
+- **Adolescent HPV (Out-of-School Girls & Madrasas) & Maternal TT/Td Companion (`HpvMaternalPanel.tsx`, `hpvMaternalCompanion.ts`)**: Zero-PII aggregate cohort line-list targeting Bangladesh's 2024–2025 VaxEPI/BRN-barrier HPV gaps and maternal TT/Td mobilization with rumor-flag tracking in `/outreach` → `BRN-Gap & Shifts`.
+- **Unit tests (`src/tests/dpgBesdWave.test.ts`)**: Verifies BeSD diagnostic priority, DPGA 9-indicator completeness, and HPV/maternal aggregate math.
+
+## [12.6.0-global-edge] — 2026-12-30
+
+### Added
+- **4-Minute Stage Pitch Rehearsal Timer (`PitchTimerWidget.tsx`)**: Countdown timer with Start/Pause/Reset, live cue checkpoints (`0:00 Hook` through `3:15 Scale & Ask`), and direct route links inside `/showcase`.
+- **48-Hour Post-Vaccine Care & Warning Signs Card (`PostVaccineCareCard.tsx`)**: Plain-language bilingual comfort steps, monsoon waterproof-card reminder, red-flag warning signs, and `16263` helpline without prescribing medication dosing numbers inside `/tracker`.
+
+### Changed
+- **Further route code-splitting (`src/router.tsx`)**: Lazy-loaded `SchedulePage` and `VaccineDetailPage`. Main entry bundle `index` dropped further from **768.37 kB → 720.09 kB** (**−51.8%** from original `1,493.03 kB`).
+
+## [12.5.0-finals-master] — 2026-12-30
+
+### Added
+- **Cross-Ward Transfer & Flood-Displacement Referral Slip (`DisplacementReferralCard.tsx`, `displacementReferral.ts`)**: Privacy-safe, offline-printable handoff summary with opaque `TT-REF-*` hash ID, monsoon/relocation/surrogate-caregiver authorization flags, pending doses, and `16263` helpline (zero NID/BRN) in `/tracker`.
+- **RMG Workplace & Maternal-Shift Partnership Planner (`RmgWorkplaceModule.tsx`, `rmgWorkplaceModel.ts`)**: Interactive factory health-desk & evening referral sponsorship planner (`UNVALIDATED_PLANNING_MODEL`) plus copyable non-binding brief for stakeholder interviews in `/partner`.
+- **Local Facility Stockout & Cold-Chain Alert Log (`StockReadinessPanel.tsx`, `stockAlertLog.ts`)**: Antigen availability & cold-chain hold log with nearby alternate-centre notes so families avoid wasted trips (local prototype only — not live DGHS inventory) in `/partner`.
+- **Official Hult Prize 7-Pillar Rubric & Q&A Defense Coach (`JudgeDefenseCoach.tsx`, `judgeRubric.ts`)**: Honest self-audit across Team, Idea, Impact, Business Model, PMF/GTM, Traction, and Scaling plus 6 concise 30-second bilingual judge kill-question answers with live route links in `/showcase`.
+- **Unit tests (`src/tests/finalsMasterUpgrade.test.ts`)**: Verifies opaque referral slips, RMG planner math, stock alert log aggregation, and 7-pillar rubric coverage.
+
+### Changed
+- **Route code-splitting (`src/router.tsx`)**: Lazy-loaded `CentresPage`, `TikabotPage`, `PrivacyPage`, `AuthPage`, and `AboutPage`. Main entry bundle `index` dropped from **1,003.72 kB → 768.37 kB** (**−23.4%**, and **−48.5%** from the original `1,493.03 kB`).
+
+## [12.4.0-super] — 2026-12-30
+
+### Added
+- **Multi-Country LMIC Replication Packs (`MultiCountryScalePanel.tsx`, `countrySchedulePacks.ts`)**: Declarative architectural blueprints for Bangladesh (`bd-epi`, active) plus illustrative replication packs for India (`in-uip`), Kenya (`ke-kepi`), Nigeria (`ng-npi`), and Pakistan (`pk-epi`) detailing SMS encoding economics (`GSM-7` vs `UCS-2`), national registry analogs (`VaxEPI`, `U-WIN`, `Chanjo`, `DHIS2`, `Zindagi Mehfooz`), localization effort, and an interactive 12-month cost envelope simulator (non-BD packs strictly flagged blueprint-only / not approved for live dosing) in `/showcase`.
+- **WHO Missed Opportunities for Vaccination (MOV) & Dose-Series Drop-Off Funnel (`MovAnalyticsPanel.tsx`, `movAnalytics.ts`)**: Computes facility MOV rate, 14-day recovery rate, 6 root-cause categories (`unscreened_sick_visit`, `card_not_brought`, `stockout`, `rigid_hours`, `provider_hesitancy`, `caregiver_postponed`), and `BCG → MR-2` drop-off funnel with strict `DEMO DATA (Synthetic)` vs `Real Local Records` separation in `/impact`.
+- **Working-Parent Clinic Shift Filter (`centreHours.ts`, `CentresPage.tsx`)**: Parses existing bilingual EN/BN `workingHours` strings to filter vaccination centres by `All hours`, `Evening ≥6 PM`, or `Friday / Daily` without fabricating schedules.
+- **Caregiver Myth-vs-Guidance Confidence Cards (`MythEvidenceCards.tsx`)**: Bilingual FAQ accordion addressing minor illness, co-administration, lost EPI cards, breastfeeding, and mild fever with `16263` helpline access and non-clinical disclaimer in `/reminders`.
+- **Device-Local Privacy & Export Audit Log (`PrivacyAuditLogPanel.tsx`, `privacyAuditLog.ts`)**: Append-only, non-PII localStorage log (capped at 50 entries) wired to JSON backup, SHA-256 verification, HL7 FHIR R4, and DHIS2 CSV exports in `/privacy`.
+- **Unit tests (`src/tests/superUpgrade.test.ts`)**: Covers multi-country packs, MOV/funnel math and demo/real separation, EN/BN centre shift parsing, and privacy audit log capping.
+
+## [12.3.0-finals] — 2026-12-30
+
+### Added
+- **WHO Immunization DAK 8-Component Self-Audit & Bangladesh VaxEPI Complementary Wedge (`WhoDakMatrixPanel.tsx`, `whoDakAlignment.ts`)**: Honest architectural scorecard mapping TikaTrack against all 8 WHO SMART Guidelines DAK components and explicitly differentiating its last-mile role alongside `vaxepi.gov.bd` (zero-BRN, out-of-school, offline migrant urban-slum continuity).
+- **BRN-Gap, Out-of-School & Shift-Aware Campaign Companion (`CampaignEquityPanel.tsx`, `campaignCompanion.ts`)**: Tracks non-identifying BRN-readiness flags (never stores BRN/NID), schooling cohort, working-parent evening/weekend slot demand, and illustrative CHW manual-vs-digital workload estimates in `/outreach` → `BRN-Gap & Shifts`.
+- **Low-Literacy Audio & IVR Reminder Script Studio (`VoiceIvrStudioCard.tsx`, `voiceIvrBuilder.ts`)**: Browser `speechSynthesis` audio preview for Bangla/English reminders (`upcoming`, `due_today`, `overdue`, `post_vaccine`, `evening_clinic`), DTMF opt-out menu preview, privacy-safe mode, and telecom-ready draft IVR JSON export in `/reminders`.
+- **Judge Stress Tests & Printable 1-Page Executive Brief (`JudgeSimulator.tsx`, `JudgeOnePager.tsx`)**: One-click `0% Grant Subsidy`, `2× SMS Cost Spike`, and `−30% Clinic Retention` financial stress tests plus a 1-click printable executive summary sheet on `/showcase`.
+- **Unit tests (`src/tests/finalCompetitionTier.test.ts`)**: Covers WHO DAK summary, BRN-gap/shift aggregation, CHW workload model, and privacy-safe IVR script generation.
+
+### Changed
+- Main entry bundle `index` dropped below 1 MB (**994.80 kB**, down **498 kB / −33.4%** from original `1,493.03 kB`).
+
+## [12.2.0-competition] — 2026-12-30
+
+### Added
+- **90-Second Guided Judge Demo, Unit Economics Simulator & $1M Capital Allocation (`JudgeSimulator.tsx`, `unitEconomics.ts`)**: One-click `DEMO DATA` workspace seeding and cleanup, 5-step guided product walkthrough, 3 scenario presets with live sliders, Recharts 24-month revenue-vs-cost break-even ramp chart, and milestone-gated $1M seed allocation explorer (explicitly marked `UNVALIDATED`).
+- **Transparent Operational Dropout-Risk Scorer & Urban-Slum Barrier Playbook (`DropoutPlaybookPanel.tsx`, `dropoutRisk.ts`)**: Prioritizes open outreach follow-ups using verifiable operational factors only (never diagnoses or assumes zero-dose) alongside 7 bilingual CHW recovery checklists grounded in UNICEF/WHO/Gavi and icddr,b urban immunization research (working-parent hours, relocation, minor illness postponement, travel cost, side-effect hesitancy, stockouts, unreachable phones).
+- **Standards Interoperability Exports (`InteroperabilityExportPanel.tsx`, `fhirExport.ts`)**: Draft pseudonymized HL7 FHIR R4 `Immunization` Bundles (with CVX references and non-certified tag) and zero-PII DHIS2-ready aggregate CSVs enforcing `k < 5` suppression, wired into `/partner` and `/privacy`.
+- **Foldable Emergency Continuity Wallet Card (`PrintableWalletCard.tsx`)**: Print-ready bilingual fold-in-half backup card with privacy-safe opaque QR reference code, dose checklist, ward-transfer guidance, and `16263` helpline in `/tracker`.
+- **Unit tests (`src/tests/competitionUpgrades.test.ts`)**: Verifies $1M allocation math, subsidy/profitability curves, operational risk ranking, pseudonymized FHIR R4 bundles, and `k < 5` DHIS2 suppression.
+
+## [12.1.0-upgrades] — 2026-12-27
+
+### Added
+- **Zero-cost direct SMS/WhatsApp reminder builder (`DirectReminderShareCard`, `directMessaging.ts`)**: GSM-7 vs UCS-2 Bangla SMS segment estimation, Bengali-digit BD phone normalization, privacy-safe mode (omits child name by default), and `sms:`/`wa.me` deep links requiring no paid gateway.
+- **Automated family record quality auditor (`RecordQualityPanel`, `recordQualityAuditor.ts`)**: Flags dates before DOB, future/invalid dates, duplicate dose slots, chronology inversions, unknown dose numbers, review flags, and missing centre/batch metadata (completeness score explicitly separate from clinical immunity).
+- **CHW ward micro-planning, printable zero-tech field roster & bulk CSV importer (`MicroplanPanel`, `outreachMicroplan.ts`)**: Priority-ranked locality planning (+10% operational wastage buffer), printable paper follow-up sheet with `16263` footer, RFC-4180 CSV parser (EN/BN headers), fuzzy duplicate detection across `HouseholdRecord.children`, and required batch consent confirmation.
+- **SHA-256 tamper-evident backup verifier & storage meter (`StorageHealthPanel`, `backupIntegrity.ts`)**: Canonical JSON SHA-256 envelopes via portable `sha256Hex`, legacy unsigned backup notice, and live `localStorage` usage breakdown using native `<progress>`.
+- **PostgreSQL RLS & indexes (`src/db/migrations/0002_rls_and_indexes.sql`)**: Idempotent `CHECK` constraints, 12 performance/tenant indexes, and fail-closed Row-Level Security across all 12 tables keyed on `app.current_user_uid`.
+- **Dynamic route titles & screen-reader announcements (`useDocumentTitle.ts`)**: Bilingual `document.title`, meta description sync, and polite `aria-live="polite"` route announcements in `Layout.tsx`.
+- **Unit tests (`src/tests/majorUpgrades.test.ts`)**: Covers messaging, record auditing, micro-planning/CSV/fuzzy dedupe, and SHA-256 backup verification.
+
+### Changed
+- **Bundle splitting & PWA precache (`vite.config.ts`)**: Split `i18n-en`, `i18n-bn`, `data-centres`, `data-clinical`, `data-evidence`, `icons`, `motion`, and `three`; excluded `three-`, `ColdChainLabPage-`, `maps-`, and large `.jpg`/`.png`/`.mp4`/`.pdf`/`.docx` media from initial SW precache. Reduced main `index` chunk from **1,493.03 kB → 1,006.05 kB (-32.6%)**.
+- **Navigation discoverability**: Added `/showcase` to `Header`, `Footer`, and `CommandPalette`; added `/outreach`, `/partner`, `/evidence`, and `/impact` to `CommandPalette`.
+
+## [12.0.0-readiness] — 2026-12-26
+
+### Added
+- **C1 Clinical Trust & Evidence Governance**: Claim-level statuses, `/evidence` viewer, and strict `ragEngine.ts` gating withholding unreviewed vaccine dosing/efficacy claims from TikaBot facts.
+- **C2 Community Outreach Network (`/outreach`)**: Consent-first household registration, overdue task queue, expandable contact attempt timelines, role-scoped pairing codes, and offline sync queue.
+- **C3 Impact Intelligence (`/impact`)**: Zero-PII activity ledger, 4 separated verification tiers, 6 auditable KPIs, `k < 5` suppression, synthetic demo separation, and CSV/JSON/Print export.
+- **C4 Commercial Partner Ecosystem (`/partner`)**: Organization/staff role controls, editable B2B2C pricing calculator (marked `UNVALIDATED`), empty-first validation pipeline, and honest `503`/`501` API endpoints.
+- **C5 Bangladesh-First Family UX (`/`, `/reminders`)**: 6 large touch actions, honest offline/sync strip, optional voice summary, and plain-language push permission disclosure.
+- **C6 Field Pilot Toolkit (`docs/pilot/`)**: 8 Markdown documents including pilot protocol, EN/BN consent forms, interview guides, baseline/follow-up questionnaires, weekly monitoring, and completion report templates (0 field activities started).
+- **C7 Hult Prize Showcase Mode (`/showcase`)**: Bilingual showcase with sourced Bangladesh indicators (exact years/methods/URLs), interactive 6-step pipeline, live demo links (`DEMO DATA`), differentiation, SDG 3 tiers, unvalidated business model, honest traction, and roadmap.
+- **C8 Readiness Audit (`docs/HULT-PRIZE-READINESS-REPORT.md`)**: Independent engineering, clinical governance, security, and readiness report with explicit claim statuses.
+
+### Fixed
+- `src/components/PrintEpiCard.tsx`: Changed card preview profile name from `<h3>` to `<p>` to eliminate duplicate heading role colliding with member `<h2>` (resolved `aefiAndUpgrades.test.tsx` and `uxFlowImprovements.test.tsx`).
+- `src/tests/vaccineClinicalDetails.test.tsx`: Aligned outdated BCG RAG assertion with active C1 clinical safety gate (`clinicalGovernance.test.ts`).
+
 ## [3.0.0-alpha.2] — 2026-11-02
 
 The dose-level record system. This is the release the 3.0 audit said had to come

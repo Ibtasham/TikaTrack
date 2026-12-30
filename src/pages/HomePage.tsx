@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   BarChart3,
   Bot,
   Calendar,
@@ -16,16 +17,22 @@ import {
   Syringe,
   TriangleAlert,
   Users,
+  Volume2,
 } from 'lucide-react';
 
 import { AnimatedCounter } from '../components/AnimatedCounter';
 import { FamilyDashboard } from '../components/FamilyDashboard';
+import heroClinicImg from '../assets/images/hero_bangladesh_clinic_1798222381213.jpg';
+import coldChainImg from '../assets/images/cold_chain_showcase_1798222380726.jpg';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfiles } from '../contexts/ProfilesContext';
 import { allVaccinationCentres } from '../data/vaccinationCentres';
 import { allVaccines, schedule } from '../data/vaccines';
+import { useOnlineStatus } from '../hooks';
 import { useI18n } from '../i18n';
 import { openCommandPalette } from '../lib/commandPalette';
+import { loadOutreachStore } from '../lib/communityOutreach';
+import { publicAssetUrl } from '../lib/publicAsset';
 import {
   addDays,
   formatAge,
@@ -116,6 +123,7 @@ export default function HomePage() {
   const { t, language } = useI18n();
   const { user, backend } = useAuth();
   const { profiles, persistent, ready } = useProfiles();
+  const online = useOnlineStatus();
   const isBangla = language === 'bn';
 
   const [epiStageIdx, setEpiStageIdx] = useState(0);
@@ -123,6 +131,17 @@ export default function HomePage() {
   const [previewDob, setPreviewDob] = useState<string>(() =>
     toISODate(addDays(startOfToday(), -42)),
   );
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [coldImgFailed, setColdImgFailed] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+
+  const syncSummary = useMemo(() => {
+    const queue = loadOutreachStore().syncQueue;
+    return {
+      queued: queue.filter((q) => q.status === 'queued').length,
+      failed: queue.filter((q) => q.status === 'failed').length,
+    };
+  }, []);
 
   const stats = useMemo(() => {
     const districts = new Set(allVaccinationCentres.map((centre) => centre.district));
@@ -135,6 +154,17 @@ export default function HomePage() {
       { key: 'home.stats.divisions', value: divisions.size },
       { key: 'home.stats.doses', value: doses },
     ];
+  }, []);
+
+  const divisionSummary = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const centre of allVaccinationCentres) {
+      if (!centre.division) continue;
+      counts.set(centre.division, (counts.get(centre.division) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
   }, []);
 
   const familyOverview = useMemo(() => {
@@ -169,6 +199,36 @@ export default function HomePage() {
   const applyDobPreset = (daysAgo: number) => {
     setPreviewDob(toISODate(addDays(startOfToday(), -daysAgo)));
   };
+
+  const handleListenSummary = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setVoiceNote(t('home.familyActions.voiceUnavailable'));
+      return;
+    }
+    const text = dobPreview?.nextDose
+      ? isBangla
+        ? `পরবর্তী টিকা ${milestoneDoseName(dobPreview.nextDose, 'bn')}, নির্ধারিত তারিখ ${formatDate(dobPreview.nextDose.scheduledDate, 'bn')}।`
+        : `Next vaccination is ${milestoneDoseName(dobPreview.nextDose, 'en')}, due on ${formatDate(dobPreview.nextDose.scheduledDate, 'en')}.`
+      : t('home.familyActions.subtitle');
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = isBangla ? 'bn-BD' : 'en-US';
+      window.speechSynthesis.speak(utterance);
+      setVoiceNote(null);
+    } catch {
+      setVoiceNote(t('home.familyActions.voiceUnavailable'));
+    }
+  };
+
+  const FAMILY_QUICK_ACTIONS = [
+    { to: '/tracker?add=1', label: t('home.familyActions.addChild'), icon: Users },
+    { to: '/schedule', label: t('home.familyActions.nextDose'), icon: Calendar },
+    { to: '/tracker', label: t('home.familyActions.recordDose'), icon: Syringe },
+    { to: '/passport', label: t('home.familyActions.history'), icon: IdCard },
+    { to: '/centres', label: t('home.familyActions.findCentre'), icon: MapPin },
+    { to: '/outreach', label: t('home.familyActions.chw'), icon: ShieldCheck },
+  ];
 
   return (
     <>
@@ -217,6 +277,12 @@ export default function HomePage() {
                 <Bot className="h-4 w-4" aria-hidden="true" />
                 <span className={isBangla ? 'font-bangla' : undefined}>
                   {t('home.hero.tertiary')}
+                </span>
+              </Link>
+              <Link to="/showcase" className="btn-ghost">
+                <Award className="h-4 w-4" aria-hidden="true" />
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.hero.showcase')}
                 </span>
               </Link>
             </div>
@@ -372,8 +438,8 @@ export default function HomePage() {
 
                 {/* Selected Stage Vaccine Doses */}
                 {activeEpiStage && (
-                  <div className="rounded-lg border border-[var(--tt-border)] bg-[var(--tt-subtle)] p-3.5">
-                    <div className="flex items-center justify-between gap-2 border-b border-[var(--tt-border)] pb-2">
+                  <div className="border-t border-[var(--tt-border)] pt-3.5">
+                    <div className="flex items-center justify-between gap-2 pb-2">
                       <span
                         className={`text-xs font-bold text-[var(--tt-ink)] ${
                           isBangla ? 'font-bangla' : ''
@@ -388,7 +454,7 @@ export default function HomePage() {
                         )}
                       </span>
                     </div>
-                    <ul className="mt-2.5 divide-y divide-[var(--tt-border)]">
+                    <ul className="divide-y divide-[var(--tt-border)]/70">
                       {activeEpiStage.vaccines.map((item) => (
                         <li key={`${activeEpiStage.ageDays}-${item.name.en}`} className="py-1.5 first:pt-0 last:pb-0">
                           <Link
@@ -416,7 +482,7 @@ export default function HomePage() {
                 )}
 
                 {/* Quick Date-of-Birth EPI Preview */}
-                <div className="rounded-lg border border-[var(--tt-border)] bg-[var(--tt-subtle)] p-3.5">
+                <div className="border-t border-[var(--tt-border)] pt-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="home-quick-dob"
@@ -539,6 +605,70 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* --- C5 Bangladesh-First 6-Action Family Bar & Connectivity Status --- */}
+      <section className="border-b border-[var(--tt-border)] bg-[var(--tt-card)]">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className={`text-base font-bold text-[var(--tt-ink)] ${isBangla ? 'font-bangla' : ''}`}>
+                {t('home.familyActions.title')}
+              </h2>
+              <p className={`text-xs text-[var(--tt-ink-muted)] ${isBangla ? 'font-bangla' : ''}`}>
+                {t('home.familyActions.subtitle')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--tt-ink-muted)]">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                {online ? (
+                  <Cloud className="h-3.5 w-3.5 text-[var(--tt-accent)]" aria-hidden="true" />
+                ) : (
+                  <CloudOff className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                )}
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.connectivity.offlineAvailable')} · {t('home.connectivity.savedLocally')}
+                  {syncSummary.failed > 0
+                    ? ` · ${t('home.connectivity.syncFailed', localiseNumber(syncSummary.failed, language))}`
+                    : syncSummary.queued > 0
+                      ? ` · ${t('home.connectivity.pendingSync', localiseNumber(syncSummary.queued, language))}`
+                      : ` · ${t('home.connectivity.upToDate')}`}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handleListenSummary}
+                className="btn-ghost btn-sm min-h-[44px] whitespace-nowrap"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.familyActions.listenGuide')}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {voiceNote && (
+            <p className="text-xs text-[var(--tt-ink-muted)]" role="status">
+              {voiceNote}
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {FAMILY_QUICK_ACTIONS.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to + label}
+                to={to}
+                className="flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-xl border border-[var(--tt-border)] bg-[var(--tt-subtle)]/55 px-3 py-3 text-center transition-colors hover:border-[var(--tt-accent)] hover:bg-[var(--tt-accent-soft)] focus-visible:outline-2 focus-visible:outline-[var(--tt-accent)]"
+              >
+                <Icon className="h-5 w-5 shrink-0 text-[var(--tt-accent)]" aria-hidden="true" />
+                <span className={`text-xs font-semibold leading-tight text-[var(--tt-ink)] ${isBangla ? 'font-bangla' : ''}`}>
+                  {label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* --- Intelligent Family Dashboard (when profiles exist) ------------- */}
       <FamilyDashboard profiles={profiles} />
 
@@ -560,6 +690,72 @@ export default function HomePage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      {/* --- Editorial Story Showcase --------------------------------------- */}
+      <section className="page-shell pb-2">
+        <div className="grid items-stretch gap-8 overflow-hidden rounded-xl border border-[var(--tt-border)] bg-[var(--tt-card)] shadow-[var(--shadow-card)] lg:grid-cols-12">
+          <div className="relative min-h-[240px] bg-[var(--tt-subtle)] lg:col-span-7 lg:min-h-[340px]">
+            {!heroImgFailed ? (
+              <img
+                src={heroClinicImg}
+                alt={t('home.story.imageAlt')}
+                referrerPolicy="no-referrer"
+                onError={() => setHeroImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 bg-gradient-to-br from-emerald-900 to-emerald-700 p-8 text-center text-white">
+                <ShieldCheck className="h-10 w-10 text-emerald-200" aria-hidden="true" />
+                <p className={`text-sm font-semibold ${isBangla ? 'font-bangla' : ''}`}>
+                  {t('home.story.caption')}
+                </p>
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-5">
+              <p
+                className={`text-xs font-medium text-white/95 ${
+                  isBangla ? 'font-bangla' : ''
+                }`}
+              >
+                {t('home.story.caption')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-5">
+            <p className={`eyebrow ${isBangla ? 'font-bangla' : ''}`}>
+              {t('home.story.eyebrow')}
+            </p>
+            <h2
+              className={`mt-3 text-2xl font-bold leading-snug tracking-tight text-balance text-[var(--tt-ink)] sm:text-3xl ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('home.story.title')}
+            </h2>
+            <p
+              className={`mt-3 text-sm leading-relaxed text-[var(--tt-ink-muted)] sm:text-base ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('home.story.body')}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link to="/centres" className="btn-primary">
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.story.ctaPrimary')}
+                </span>
+              </Link>
+              <Link to="/about" className="btn-secondary">
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.story.ctaSecondary')}
+                </span>
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* --- Curated Asymmetric Capability Workspace ------------------------ */}
@@ -675,6 +871,149 @@ export default function HomePage() {
                 </Link>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- Interactive 8-Division Centre Explorer ------------------------- */}
+      <section className="page-shell pt-0">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--tt-border)] pb-4">
+          <div>
+            <p className={`eyebrow ${isBangla ? 'font-bangla' : ''}`}>
+              {t('home.divisions.eyebrow')}
+            </p>
+            <h2 className={`section-title mt-1 ${isBangla ? 'font-bangla' : ''}`}>
+              {t('home.divisions.title')}
+            </h2>
+            <p className={`section-subtitle ${isBangla ? 'font-bangla' : ''}`}>
+              {t('home.divisions.subtitle')}
+            </p>
+          </div>
+          <Link to="/centres" className="btn-link inline-flex items-center gap-1 text-sm">
+            <span>{t('home.divisions.viewAll')}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {divisionSummary.map(({ name, count }) => (
+            <Link
+              key={name}
+              to={`/centres?division=${encodeURIComponent(name)}`}
+              className="card-hover group flex items-center justify-between gap-3 p-4"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[var(--tt-ink)] group-hover:text-[var(--tt-accent)]">
+                  {name}
+                </p>
+                <p
+                  className={`mt-0.5 text-xs tabular-nums text-[var(--tt-ink-muted)] ${
+                    isBangla ? 'font-bangla' : ''
+                  }`}
+                >
+                  {t('home.divisions.centresCount', localiseNumber(count, language))}
+                </p>
+              </div>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[var(--tt-ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--tt-accent)]"
+                aria-hidden="true"
+              />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* --- Featured 3D Cold-Chain Lab Spotlight --------------------------- */}
+      <section className="page-shell pt-0">
+        <div className="grid items-stretch gap-8 overflow-hidden rounded-xl border border-[var(--tt-border)] bg-[var(--tt-card)] shadow-[var(--shadow-card)] lg:grid-cols-12">
+          <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-6">
+            <p className={`eyebrow ${isBangla ? 'font-bangla' : ''}`}>
+              {t('home.spotlight.eyebrow')}
+            </p>
+            <h2
+              className={`mt-3 text-2xl font-bold leading-snug tracking-tight text-balance text-[var(--tt-ink)] sm:text-3xl ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('home.spotlight.title')}
+            </h2>
+            <p
+              className={`mt-3 text-sm leading-relaxed text-[var(--tt-ink-muted)] sm:text-base ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('home.spotlight.body')}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link to="/cold-chain" className="btn-primary">
+                <Snowflake className="h-4 w-4" aria-hidden="true" />
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.spotlight.cta')}
+                </span>
+              </Link>
+              <Link to="/compare" className="btn-secondary">
+                <span className={isBangla ? 'font-bangla' : undefined}>
+                  {t('home.spotlight.compareCta')}
+                </span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative min-h-[220px] bg-[var(--tt-subtle)] lg:col-span-6 lg:min-h-[300px]">
+            {!coldImgFailed ? (
+              <img
+                src={coldChainImg}
+                alt={t('home.spotlight.imageAlt')}
+                referrerPolicy="no-referrer"
+                onError={() => setColdImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 bg-gradient-to-br from-teal-900 to-emerald-800 p-8 text-center text-white">
+                <Snowflake className="h-10 w-10 text-teal-200" aria-hidden="true" />
+                <p className="font-mono text-sm font-semibold tabular-nums">+2°C – +8°C</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Hult Prize / UN SDG 3 Impact Hub ------------------------------- */}
+      <section className="page-shell pt-0">
+        <div className="card-padded grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div>
+            <p className={`eyebrow ${isBangla ? 'font-bangla' : ''}`}>
+              <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('home.impact.eyebrow')}</span>
+            </p>
+            <h2
+              className={`mt-2 text-2xl font-bold tracking-tight text-balance text-[var(--tt-ink)] ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('home.impact.title')}
+            </h2>
+            <p
+              className={`mt-2 max-w-2xl text-sm leading-relaxed text-[var(--tt-ink-muted)] ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('home.impact.body')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-stretch">
+            <Link to="/impact" className="btn-primary whitespace-nowrap">
+              <span>{t('home.impact.cta')}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <a
+              href={publicAssetUrl('TikaTrack-Full-Project-Analysis.pdf')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary whitespace-nowrap"
+            >
+              <span>{t('home.impact.pdfCta')}</span>
+            </a>
           </div>
         </div>
       </section>

@@ -11,3 +11,5 @@ coverage/
 .gmp_cache/
 .tikatrack-vapid.json
 .tikatrack-push-store.json
+.tikatrack-email-store.json
+

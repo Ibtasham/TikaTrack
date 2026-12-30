@@ -4,6 +4,7 @@ import { Phone, ShieldCheck } from 'lucide-react';
 import Logo from '../components/Logo';
 import { useI18n } from '../i18n';
 import { APP_VERSION } from '../lib/version';
+import { publicAssetUrl } from '../lib/publicAsset';
 
 const PRODUCT_LINKS = [
   { to: '/schedule', labelKey: 'nav.schedule' },
@@ -20,9 +21,14 @@ const RESOURCE_LINKS = [
   { to: '/reminders', labelKey: 'nav.reminders' },
   { to: '/compare', labelKey: 'nav.compare' },
   { to: '/passport', labelKey: 'nav.passport' },
+  { to: '/outreach', labelKey: 'nav.outreach' },
+  { to: '/partner', labelKey: 'nav.partner' },
+  { to: '/evidence', labelKey: 'nav.evidence' },
 ] as const;
 
 const LEGAL_LINKS = [
+  { to: '/showcase', labelKey: 'nav.showcase' },
+  { to: '/impact', labelKey: 'nav.impact' },
   { to: '/about', labelKey: 'nav.about' },
   { to: '/privacy', labelKey: 'nav.privacy' },
 ] as const;
@@ -96,7 +102,22 @@ export function Footer() {
           <p className="tabular-nums">
             © {year} TikaTrack · v{APP_VERSION} · {t('footer.rights')}
           </p>
-          <p className={isBangla ? 'font-bangla' : undefined}>{t('footer.text')}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a
+              href={publicAssetUrl('TikaTrack-Full-Project-Analysis.pdf')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`font-medium text-[var(--tt-accent)] underline-offset-2 hover:underline ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('about.resources.pdfTitle')}
+            </a>
+            <span className="hidden opacity-40 sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <p className={isBangla ? 'font-bangla' : undefined}>{t('footer.text')}</p>
+          </div>
         </div>
       </div>
     </footer>

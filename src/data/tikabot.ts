@@ -15,8 +15,8 @@ export const faqDatabase: FAQEntry[] = [
     id: 'schedule-basic',
     question: { en: 'What vaccines does my child need?', bn: 'আমার সন্তানের কোন টিকাগুলো প্রয়োজন?' },
     answer: {
-      en: 'Bangladesh follows the national EPI schedule. Key vaccines include BCG at birth, Pentavalent at 6/10/14 weeks, PCV at 6/10/14 weeks, OPV at birth and 6/10/14 weeks, MR at 9 and 15 months, fIPV at 6 and 14 weeks, and TCV at 15 months.',
-      bn: 'বাংলাদেশ জাতীয় ইপিআই সূচি অনুসরণ করে। প্রধান টিকা: জন্মের সময় বিসিজি, ৬/১০/১৪ সপ্তাহে পেন্টাভ্যালেন্ট, ৯ ও ১৫ মাসে এমআর, ১৫ মাসে টিসিভি।'
+      en: 'Bangladesh follows the national EPI schedule. Key vaccines include BCG at birth, Pentavalent at 6/10/14 weeks, PCV at 6/10/14 weeks, OPV at birth and 6/10/14 weeks, fIPV at 6 and 14 weeks, and MR at 9 and 15 months. Routine TCV at 15 months is cited in secondary reports but awaits primary DGHS circular verification (confirm at your EPI centre).',
+      bn: 'বাংলাদেশ জাতীয় ইপিআই সূচি অনুসরণ করে। প্রধান টিকা: জন্মের সময় বিসিজি, ৬/১০/১৪ সপ্তাহে পেন্টাভ্যালেন্ট ও পিসিভি, জন্ম ও ৬/১০/১৪ সপ্তাহে ওপিভি, ৬ ও ১৪ সপ্তাহে এফআইপিভি এবং ৯ ও ১৫ মাসে এমআর। ১৫ মাসে নিয়মিত টিসিভি অন্তর্ভুক্তির তথ্য এখনো প্রাথমিক ডিজিএইচএস সার্কুলার যাচাইয়ের অপেক্ষায় রয়েছে (ইপিআই কেন্দ্র থেকে নিশ্চিত করুন)।'
     },
     category: 'schedule',
     priority: 'high',

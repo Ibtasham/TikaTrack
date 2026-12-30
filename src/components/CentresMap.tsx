@@ -30,6 +30,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { useI18n } from '../i18n';
 import type { VaccinationCentre } from '../data/vaccinationCentres';
+import { getCentreProvenance } from '../lib/centreProvenance';
 import { formatDistanceKm, haversineDistanceKm, type Coordinates } from '../lib/geo';
 import {
   CENTRE_PIN_COLORS,
@@ -924,12 +925,19 @@ function InnerCentresMap({
                         </h3>
                         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-600">
                           <span>{t(`centres.type.${selectedItem.centre.type}`)}</span>
-                          {selectedItem.centre.verified && (
-                            <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700">
-                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                              {t('centres.verified')}
-                            </span>
-                          )}
+                          {(() => {
+                            const prov = getCentreProvenance(selectedItem.centre);
+                            return prov.independentlyVerified ? (
+                              <span className="inline-flex items-center gap-0.5 font-medium text-emerald-700">
+                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                {t(prov.labelKey)}
+                              </span>
+                            ) : (
+                              <span className="font-medium text-neutral-600">
+                                {t(prov.labelKey)}
+                              </span>
+                            );
+                          })()}
                           {selectedItem.distanceKm !== null && (
                             <span className="font-semibold text-sky-700 tabular-nums">
                               · {t('centres.away', formatDistanceKm(selectedItem.distanceKm, language))}

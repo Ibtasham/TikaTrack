@@ -220,12 +220,13 @@ export const conflicts: readonly ConflictEntry[] = [
       },
       {
         statement:
-          'WHO Bangladesh launched an independent review of Bangladesh national EPI and VPD surveillance on 4–14 October 2026, with a draft report and action plan expected in November 2026; primary DGHS operational circulars have not been obtained.',
+          'WHO Bangladesh launched an independent review of Bangladesh national EPI and VPD surveillance on 4–14 October 2026, with a draft report and action plan expected in November 2026; WHO also published an updated PCV Position Paper (Sept 2025) reaffirming 3p+0/2p+1. Primary DGHS operational circulars have not yet been obtained.',
         evidence: [
           { sourceId: 'who-bd-epi-review-2026', section: 'Full article' },
+          { sourceId: 'who-pp-pcv-2025', section: 'Schedules & minimum intervals' },
           { sourceId: 'no-official-schedule-document' },
         ],
-        origin: 'WHO Bangladesh (4 Oct 2026) & pending DGHS circular registry',
+        origin: 'WHO Bangladesh (4 Oct 2026), WHO PCV Position Paper (26 Sep 2025) & pending DGHS circular registry',
       },
     ],
     affectedRecordIds: ['rec-fipv', 'rec-pcv', 'rec-opv', 'rec-rotavirus'],
@@ -244,7 +245,7 @@ export const conflicts: readonly ConflictEntry[] = [
     statements: [
       {
         statement:
-          'UNICEF Bangladesh (12 Oct 2025) and WHO Bangladesh (2 Dec 2025) confirm the nationwide TCV catch-up campaign protecting ~50 million children; WHO August 2026 Typhoid Position Paper supports single-dose routine TCV delivery, and BSS & The Daily Star (14 July 2026) report routine EPI inclusion at 15 months from 1 August 2026.',
+          'UNICEF Bangladesh (12 Oct 2025) and WHO Bangladesh (2 Dec 2025) confirm the nationwide TCV catch-up campaign protecting ~50 million children; WHO August 2026 Typhoid Position Paper supports single-dose routine TCV delivery, and BSS, The Daily Star, TBS News, and bdnews24 report routine EPI inclusion at 15 months from 1 August 2026 (co-administered with MR-2, IM left thigh, 5-dose vials under MDVP at 2–8°C, VaxEPI digital registration).',
         evidence: [
           { sourceId: 'unicef-bd-tcv-campaign-2025', section: 'Press release' },
           { sourceId: 'who-bd-tcv-rohingya-2025', section: 'Overview' },
@@ -252,11 +253,11 @@ export const conflicts: readonly ConflictEntry[] = [
           { sourceId: 'bss-bd-tcv-routine-2026', section: 'News report' },
           { sourceId: 'dailystar-bd-tcv-routine-2026', section: 'News report' },
         ],
-        origin: 'UNICEF Bangladesh (2025), WHO Bangladesh (2025), WHO Position Paper (Aug 2026), BSS & Daily Star (July 2026)',
+        origin: 'UNICEF Bangladesh (2025), WHO Bangladesh (2025), WHO Position Paper (Aug 2026), BSS, Daily Star, TBS News & bdnews24 (2026)',
       },
       {
         statement:
-          'The WHO Bangladesh country topic page still lists introductions only through fIPV (2017), and the official DGHS/MOHFW routine introduction circular (direct document URL) has not been directly obtained; the legacy entry cites https://dghs.gov.bd.',
+          'The WHO Bangladesh country topic page still lists introductions only through fIPV (2017), and the official DGHS/MOHFW routine introduction circular (direct document URL on dghs.gov.bd) has not been directly obtained; the legacy entry cites https://dghs.gov.bd.',
         evidence: [
           { sourceId: 'dghs-homepage' },
           { sourceId: 'who-bd-immunization', section: 'Overview / timeline', quote: WHO_BD_QUOTE_INTRODUCTIONS },

@@ -57,7 +57,7 @@ export const en: TranslationDictionary = {
   'reminders.settings.browser': 'Browser notifications',
   'reminders.settings.email': 'Email notifications',
   'reminders.settings.emailHint':
-    'Email reminders need a server and are not available in this build.',
+    'Send reminders via SMTP or Resend, or export drafts for any mail app — no Gmail sign-in required.',
   'reminders.item.record': 'Record dose',
   'reminders.doneHint':
     "Reminders are rebuilt from each member's schedule — recording a dose in the tracker clears the matching reminder.",
@@ -109,4 +109,52 @@ export const en: TranslationDictionary = {
   'reminders.settings.haptics': 'Tactile vibration feedback',
   'reminders.settings.hapticsHint':
     'Subtle haptic pulse when recording doses or completing reminder tasks on supported devices.',
+  'reminders.email.title': 'Email Sending & Digest Reminders',
+  'reminders.email.subtitle':
+    'Send vaccination reminder digests and summaries directly via SMTP or Resend, or download an offline .eml draft.',
+  'reminders.email.modeResend': 'Server email ready (Resend)',
+  'reminders.email.modeSmtp': 'Server email ready (SMTP)',
+  'reminders.email.modeDraft': 'Draft & Mail App mode (server SMTP / Resend not configured yet)',
+  'reminders.email.modeDraftHint':
+    'You can preview, copy, open in your mail app, or download a formatted .eml draft right now. Add RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS on the server to enable direct background sending.',
+  'reminders.email.signInHint':
+    'Sign in with a verified account to send directly from the server or enable automated reminder digests.',
+  'reminders.email.recipientLabel': 'Recipient email address',
+  'reminders.email.recipientPlaceholder': 'parent@example.com',
+  'reminders.email.invalidEmail': 'Please enter a valid email address.',
+  'reminders.email.kindLabel': 'Email template',
+  'reminders.email.kindDigest': 'Upcoming & overdue digest',
+  'reminders.email.kindMember': 'Member summary',
+  'reminders.email.kindTest': 'Test email',
+  'reminders.email.noteLabel': 'Personal note (optional)',
+  'reminders.email.notePlaceholder': 'e.g. Bring the yellow EPI card to the morning clinic session.',
+  'reminders.email.previewToggle': 'Preview email',
+  'reminders.email.hidePreview': 'Hide preview',
+  'reminders.email.sendNow': 'Send email',
+  'reminders.email.sending': 'Sending…',
+  'reminders.email.openMailApp': 'Open in mail app',
+  'reminders.email.downloadEml': 'Download .eml',
+  'reminders.email.copyText': 'Copy text',
+  'reminders.email.copied': 'Email text copied to clipboard',
+  'reminders.email.emlDownloaded': 'Email draft (.eml) downloaded',
+  'reminders.email.sentSuccess': 'Email sent to {0}',
+  'reminders.email.sentError': 'Could not send email',
+  'reminders.email.confirmTitle': 'Send this email now?',
+  'reminders.email.confirmBody':
+    'This will send "{0}" to {1} from TikaTrack’s configured email server.',
+  'reminders.email.confirmSend': 'Confirm & send',
+  'reminders.email.autoTitle': 'Automated reminder emails',
+  'reminders.email.autoBody':
+    'Schedule automatic digest emails before upcoming vaccination dates.',
+  'reminders.email.leadDays': 'Send digest before due date',
+  'reminders.email.leadOption': '{0} day(s) before',
+  'reminders.email.saveSub': 'Save email schedule',
+  'reminders.email.savingSub': 'Saving…',
+  'reminders.email.subSaved': 'Automated email schedule saved',
+  'reminders.email.subActive': 'Active for {0} ({1} queued doses)',
+  'reminders.email.subRemove': 'Turn off',
+  'reminders.email.subRemoved': 'Automated email reminders turned off',
+  'reminders.email.lastSent': 'Last sent: {0}',
+  'reminders.email.close': 'Close',
 };
+

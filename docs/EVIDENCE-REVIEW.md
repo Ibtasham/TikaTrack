@@ -2,16 +2,16 @@
 
 Generated 2026-11-21 · knowledge base 3.1.0 · schema 3.0.0
 
-**167 findings — 0 blocking errors, 26 warnings, 141 accepted gaps.**
+**160 findings — 0 blocking errors, 22 warnings, 138 accepted gaps.**
 
 | Code | Count | Severity |
 | --- | --- | --- |
 | `UNSUPPORTED_STATEMENT` | 35 | gap |
 | `EFFECTIVE_DATE_MISSING` | 10 | gap |
-| `SOURCE_URL_NOT_DOCUMENT_LEVEL` | 4 | warning |
-| `SOURCE_MISSING_PUBLICATION_DATE` | 9 | warning |
-| `SOURCE_OUTDATED` | 10 | warning |
-| `SOURCE_REGISTERED_BUT_UNUSED` | 7 | gap |
+| `SOURCE_URL_NOT_DOCUMENT_LEVEL` | 3 | warning |
+| `SOURCE_MISSING_PUBLICATION_DATE` | 7 | warning |
+| `SOURCE_OUTDATED` | 9 | warning |
+| `SOURCE_REGISTERED_BUT_UNUSED` | 4 | warning |
 | `CONFLICT_UNRESOLVED` | 2 | gap |
 | `AWAITING_PROFESSIONAL_REVIEW` | 90 | gap |
 
@@ -69,7 +69,6 @@ Clinical values that exist in the product but have no document-level source. Non
 - **rec-cholera** — No effective date: no official schedule document is registered, so this record cannot state when its guidance took effect.
 - **who-bd-immunization** — Publication date is unknown; the source cannot be assessed for currency.
 - **who-pp-bcg-2018** — Published 2018-02-23; older than 5 years — confirm it has not been superseded.
-- **who-pp-pcv-2019** — Published 2019-02-22; older than 5 years — confirm it has not been superseded.
 - **who-pp-measles-2017** — Published 2017-04-28; older than 5 years — confirm it has not been superseded.
 - **who-pp-rubella-2020** — Published 2020-07-03; older than 5 years — confirm it has not been superseded.
 - **who-pp-diphtheria-2017** — Published 2017-08-04; older than 5 years — confirm it has not been superseded.
@@ -79,8 +78,6 @@ Clinical values that exist in the product but have no document-level source. Non
 - **who-pp-cholera-2017** — Published 2017-08-25; older than 5 years — confirm it has not been superseded.
 - **who-pp-rotavirus-2021** — Published 2021-07-16; older than 5 years — confirm it has not been superseded.
 - **who-table-2-routine** — Publication date is unknown; the source cannot be assessed for currency.
-- **who-fs-malaria** — Publication date is unknown; the source cannot be assessed for currency.
-- **who-covid-19-emergencies** — Publication date is unknown; the source cannot be assessed for currency.
 - **gavi-bangladesh-country** — Publication date is unknown; the source cannot be assessed for currency.
 - **who-homepage** — Publication date is unknown; the source cannot be assessed for currency.
 - **who-bangladesh-homepage** — Publication date is unknown; the source cannot be assessed for currency.
@@ -97,16 +94,16 @@ Recorded transparently, never silently merged. Unresolved entries remain open un
 
 - Social-media and commercial clinic sources claim domestic "Updated Bangladesh EPI 2026" rules (including rotavirus routine adoption and specific domestic upper age caps) without primary government documentation.  
   _origin: Unverified third-party web sources — excluded by TikaTrack evidence policy_
-- WHO Bangladesh launched an independent review of Bangladesh national EPI and VPD surveillance on 4–14 October 2026, with a draft report and action plan expected in November 2026; primary DGHS operational circulars have not been obtained.  
-  _origin: WHO Bangladesh (4 Oct 2026) & pending DGHS circular registry_
+- WHO Bangladesh launched an independent review of Bangladesh national EPI and VPD surveillance on 4–14 October 2026, with a draft report and action plan expected in November 2026; WHO also published an updated PCV Position Paper (Sept 2025) reaffirming 3p+0/2p+1. Primary DGHS operational circulars have not yet been obtained.  
+  _origin: WHO Bangladesh (4 Oct 2026), WHO PCV Position Paper (26 Sep 2025) & pending DGHS circular registry_
 
 **Required action:** Obtain the official DGHS/EPI operational circular and the published output/action plan of the October 2026 independent national EPI review before confirming Bangladesh domestic upper age limits (`maximumAge`) or automating catch-up interval dates in the tracker.
 
 #### C-006 — TCV routine EPI addition (Aug 2026) is corroborated by news & campaign reports but lacks primary DGHS circular
 
-- UNICEF Bangladesh (12 Oct 2025) and WHO Bangladesh (2 Dec 2025) confirm the nationwide TCV catch-up campaign protecting ~50 million children; WHO August 2026 Typhoid Position Paper supports single-dose routine TCV delivery, and BSS & The Daily Star (14 July 2026) report routine EPI inclusion at 15 months from 1 August 2026.  
-  _origin: UNICEF Bangladesh (2025), WHO Bangladesh (2025), WHO Position Paper (Aug 2026), BSS & Daily Star (July 2026)_
-- The WHO Bangladesh country topic page still lists introductions only through fIPV (2017), and the official DGHS/MOHFW routine introduction circular (direct document URL) has not been directly obtained; the legacy entry cites https://dghs.gov.bd.  
+- UNICEF Bangladesh (12 Oct 2025) and WHO Bangladesh (2 Dec 2025) confirm the nationwide TCV catch-up campaign protecting ~50 million children; WHO August 2026 Typhoid Position Paper supports single-dose routine TCV delivery, and BSS, The Daily Star, TBS News, and bdnews24 report routine EPI inclusion at 15 months from 1 August 2026 (co-administered with MR-2, IM left thigh, 5-dose vials under MDVP at 2–8°C, VaxEPI digital registration).  
+  _origin: UNICEF Bangladesh (2025), WHO Bangladesh (2025), WHO Position Paper (Aug 2026), BSS, Daily Star, TBS News & bdnews24 (2026)_
+- The WHO Bangladesh country topic page still lists introductions only through fIPV (2017), and the official DGHS/MOHFW routine introduction circular (direct document URL on dghs.gov.bd) has not been directly obtained; the legacy entry cites https://dghs.gov.bd.  
   _origin: TikaTrack legacy `tcv` citation & WHO Bangladesh topic page_
 
 **Required action:** Obtain and register the primary official DGHS/MOHFW routine TCV circular (document-level URL and effective date) and confirm whether the updated WHO Bangladesh country profile reflects the 1 August 2026 routine 15-month milestone.
@@ -145,10 +142,6 @@ Recorded transparently, never silently merged. Unresolved entries remain open un
 
 ## 4. Missing or insufficient references
 
-- **who-fs-malaria** [`SOURCE_REGISTERED_BUT_UNUSED`] — Registered but supports no claim yet — full-text review outstanding.
-- **who-covid-19-emergencies** [`SOURCE_REGISTERED_BUT_UNUSED`] — Registered but supports no claim yet — full-text review outstanding.
-- **gavi-bangladesh-country** [`SOURCE_URL_NOT_DOCUMENT_LEVEL`] — URL "https://www.gavi.org" is a homepage or portal, not a document.
-- **gavi-bangladesh-country** [`SOURCE_REGISTERED_BUT_UNUSED`] — Registered but supports no claim yet — full-text review outstanding.
 - **who-homepage** [`SOURCE_URL_NOT_DOCUMENT_LEVEL`] — URL "https://www.who.int" is a homepage or portal, not a document.
 - **who-homepage** [`SOURCE_REGISTERED_BUT_UNUSED`] — Registered as insufficient evidence; present so that legacy citations of it are reported.
 - **who-bangladesh-homepage** [`SOURCE_REGISTERED_BUT_UNUSED`] — Registered as insufficient evidence; present so that legacy citations of it are reported.
@@ -163,100 +156,100 @@ No inconsistencies found in the structured records. All localized claim values c
 
 ## 6. Awaiting professional review
 
-92 items:
+92 items (90 awaiting professional review + 2 unresolved conflict entries):
 
-- **rec-bcg.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-bcg.description** — description: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification.
-- **rec-bcg.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-bcg.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification.
-- **rec-bcg.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification.
-- **rec-bcg.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-bcg.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-opv.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-opv.description** — description: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification.
-- **rec-opv.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-opv.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification.
-- **rec-opv.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification.
-- **rec-opv.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-opv.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-opv.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-opv.dose3.maximumAge** — dose3.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-opv.dose4.maximumAge** — dose4.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-pentavalent.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-pentavalent.diseaseBurden** — diseaseBurden: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
-- **rec-pentavalent.description** — description: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
-- **rec-pentavalent.contraindications** — contraindications: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
-- **rec-pentavalent.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-pentavalent.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
-- **rec-pentavalent.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
-- **rec-pentavalent.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-pentavalent.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-pentavalent.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-pentavalent.dose3.maximumAge** — dose3.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-pcv.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-pcv.diseaseBurden** — diseaseBurden: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
-- **rec-pcv.description** — description: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
-- **rec-pcv.contraindications** — contraindications: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
-- **rec-pcv.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-pcv.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
-- **rec-pcv.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
-- **rec-pcv.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-pcv.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-pcv.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-pcv.dose3.maximumAge** — dose3.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-fipv.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-fipv.diseaseBurden** — diseaseBurden: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
-- **rec-fipv.description** — description: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
-- **rec-fipv.contraindications** — contraindications: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
-- **rec-fipv.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-fipv.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
-- **rec-fipv.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
-- **rec-fipv.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-fipv.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-fipv.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-mr.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-mr.description** — description: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification.
-- **rec-mr.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-mr.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification.
-- **rec-mr.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification.
-- **rec-mr.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-mr.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-mr.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-tcv.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-tcv.description** — description: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
-- **rec-tcv.contraindications** — contraindications: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
-- **rec-tcv.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-tcv.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
-- **rec-tcv.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
-- **rec-tcv.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-tcv.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-hpv.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-hpv.description** — description: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
-- **rec-hpv.contraindications** — contraindications: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
-- **rec-hpv.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-hpv.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
-- **rec-hpv.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
-- **rec-hpv.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-hpv.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-rotavirus.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-rotavirus.diseaseBurden** — diseaseBurden: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
-- **rec-rotavirus.description** — description: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification.
-- **rec-rotavirus.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-rotavirus.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification.
-- **rec-rotavirus.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification.
-- **rec-rotavirus.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-rotavirus.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-rotavirus.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-cholera.efficacy** — efficacy: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
-- **rec-cholera.description** — description: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification.
-- **rec-cholera.precautions** — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
-- **rec-cholera.commonAdverseEvents** — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification.
-- **rec-cholera.seriousAdverseEvents** — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification.
-- **rec-cholera.dose1.minimumInterval** — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
-- **rec-cholera.dose1.maximumAge** — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **rec-cholera.dose2.maximumAge** — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
-- **C-005** — Bangladesh-specific catch-up upper age cutoffs & October 2026 EPI review output remain unconfirmed
-- **C-006** — TCV routine EPI addition (Aug 2026) is corroborated by news & campaign reports but lacks primary DGHS circular
+- **rec-bcg.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-bcg.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification.
+- **rec-bcg.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-bcg.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification.
+- **rec-bcg.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `bcg` and pending formal DGHS/formulary monograph verification.
+- **rec-bcg.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-bcg.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-opv.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-opv.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification.
+- **rec-opv.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-opv.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification.
+- **rec-opv.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `opv` and pending formal DGHS/formulary monograph verification.
+- **rec-opv.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-opv.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-opv.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-opv.dose3.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose3.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-opv.dose4.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose4.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-pentavalent.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-pentavalent.diseaseBurden** [`AWAITING_PROFESSIONAL_REVIEW`] — diseaseBurden: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
+- **rec-pentavalent.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
+- **rec-pentavalent.contraindications** [`AWAITING_PROFESSIONAL_REVIEW`] — contraindications: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
+- **rec-pentavalent.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-pentavalent.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
+- **rec-pentavalent.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `pentavalent` and pending formal DGHS/formulary monograph verification.
+- **rec-pentavalent.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-pentavalent.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-pentavalent.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-pentavalent.dose3.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose3.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-pcv.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-pcv.diseaseBurden** [`AWAITING_PROFESSIONAL_REVIEW`] — diseaseBurden: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
+- **rec-pcv.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
+- **rec-pcv.contraindications** [`AWAITING_PROFESSIONAL_REVIEW`] — contraindications: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
+- **rec-pcv.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-pcv.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
+- **rec-pcv.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `pcv` and pending formal DGHS/formulary monograph verification.
+- **rec-pcv.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-pcv.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-pcv.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-pcv.dose3.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose3.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-fipv.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-fipv.diseaseBurden** [`AWAITING_PROFESSIONAL_REVIEW`] — diseaseBurden: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
+- **rec-fipv.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
+- **rec-fipv.contraindications** [`AWAITING_PROFESSIONAL_REVIEW`] — contraindications: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
+- **rec-fipv.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-fipv.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
+- **rec-fipv.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `fipv` and pending formal DGHS/formulary monograph verification.
+- **rec-fipv.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-fipv.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-fipv.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-mr.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-mr.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification.
+- **rec-mr.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-mr.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification.
+- **rec-mr.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `mr` and pending formal DGHS/formulary monograph verification.
+- **rec-mr.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-mr.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-mr.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-tcv.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-tcv.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
+- **rec-tcv.contraindications** [`AWAITING_PROFESSIONAL_REVIEW`] — contraindications: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
+- **rec-tcv.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-tcv.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
+- **rec-tcv.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `tcv` and pending formal DGHS/formulary monograph verification.
+- **rec-tcv.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-tcv.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-hpv.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-hpv.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
+- **rec-hpv.contraindications** [`AWAITING_PROFESSIONAL_REVIEW`] — contraindications: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
+- **rec-hpv.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-hpv.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
+- **rec-hpv.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `hpv` and pending formal DGHS/formulary monograph verification.
+- **rec-hpv.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-hpv.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-rotavirus.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-rotavirus.diseaseBurden** [`AWAITING_PROFESSIONAL_REVIEW`] — diseaseBurden: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification. Disease-risk narrative awaiting country-specific epidemiologic citation.
+- **rec-rotavirus.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification.
+- **rec-rotavirus.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-rotavirus.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification.
+- **rec-rotavirus.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `rotavirus` and pending formal DGHS/formulary monograph verification.
+- **rec-rotavirus.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-rotavirus.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-rotavirus.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-cholera.efficacy** [`AWAITING_PROFESSIONAL_REVIEW`] — efficacy: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification. Summary efficacy band requires trial/population-specific confirmation.
+- **rec-cholera.description** [`AWAITING_PROFESSIONAL_REVIEW`] — description: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification.
+- **rec-cholera.precautions** [`AWAITING_PROFESSIONAL_REVIEW`] — precautions: Precautions (such as deferral during moderate or severe acute febrile illness) must be confirmed against an official national EPI manual.
+- **rec-cholera.commonAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — commonAdverseEvents: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification.
+- **rec-cholera.seriousAdverseEvents** [`AWAITING_PROFESSIONAL_REVIEW`] — seriousAdverseEvents: Transcribed from the TikaTrack catalogue entry `cholera` and pending formal DGHS/formulary monograph verification.
+- **rec-cholera.dose1.minimumInterval** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.minimumInterval: First dose in series; interval from previous dose is not applicable.
+- **rec-cholera.dose1.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose1.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **rec-cholera.dose2.maximumAge** [`AWAITING_PROFESSIONAL_REVIEW`] — dose2.maximumAge: Bangladesh domestic maximum age / upper catch-up cutoff awaits official DGHS/EPI circular & October 2026 EPI review report (C-005).
+- **C-005** [`CONFLICT_UNRESOLVED`] — Bangladesh-specific catch-up upper age cutoffs & October 2026 EPI review output remain unconfirmed
+- **C-006** [`CONFLICT_UNRESOLVED`] — TCV routine EPI addition (Aug 2026) is corroborated by news & campaign reports but lacks primary DGHS circular
 
 ## 7. Source register
 
@@ -275,13 +268,13 @@ No inconsistencies found in the structured records. All localized claim values c
 | `dailystar-bd-tcv-routine-2026` | The Daily Star | [Bangladesh to add typhoid vaccine to routine immunisation from Aug 1](https://www.thedailystar.net/news/bangladesh/news/bangladesh-add-typhoid-vaccine-routine-immunisation-aug-1-4235286) | 2026-07-14 | 2026-11-21 | general-information-only | fetched-and-reviewed |
 | `who-pp-bcg-2018` | World Health Organization | [BCG vaccines: WHO position paper – February 2018](https://www.who.int/publications/i/item/WHO-WER-WER9308-73-96) | 2018-02-23 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-polio-2022` | World Health Organization | [Polio vaccines: WHO position paper – June 2022](https://www.who.int/publications/i/item/who-wer9725-277-300) | 2022-06-24 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
-| `who-pp-pcv-2019` | World Health Organization | [Pneumococcal conjugate vaccines in infants and children under 5 yea…](https://www.who.int/publications/i/item/WHO-WER-WER9408-85-104) | 2019-02-22 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
+| `who-pp-pcv-2025` | World Health Organization | [WHO position paper: Pneumococcal conjugate vaccines in infants and …](https://www.who.int/publications/i/item/who-wer10039-411-437) | 2025-09-26 | 2026-12-30 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-measles-2017` | World Health Organization | [Measles vaccines: WHO position paper – April 2017](https://www.who.int/publications/i/item/who-wer9217-205-227) | 2017-04-28 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
-| `who-pp-rubella-2020` | World Health Organization | [Rubella vaccines: WHO position paper – July 2020](https://www.who.int/teams/immunization-vaccines-and-biologicals/global-immunization-policy-and-guidance/who-vaccine-position-papers/rubella) | 2020-07-03 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
-| `who-pp-diphtheria-2017` | World Health Organization | [Diphtheria vaccine: WHO position paper – August 2017](https://www.who.int/teams/immunization-vaccines-and-biologicals/global-immunization-policy-and-guidance/who-vaccine-position-papers/diphtheria) | 2017-08-04 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
+| `who-pp-rubella-2020` | World Health Organization | [Rubella vaccines: WHO position paper – July 2020](https://www.who.int/publications/i/item/WHO-WER9527) | 2020-07-03 | 2026-12-30 | authoritative-for-clinical-claims | fetched-and-reviewed |
+| `who-pp-diphtheria-2017` | World Health Organization | [Diphtheria vaccine: WHO position paper – August 2017](https://apps.who.int/iris/bitstream/handle/10665/258681/WER9231.pdf?sequence=1) | 2017-08-04 | 2026-12-30 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-tetanus-2017` | World Health Organization | [Tetanus vaccines: WHO position paper – February 2017](https://www.who.int/teams/immunization-vaccines-and-biologicals/global-immunization-policy-and-guidance/who-vaccine-position-papers/tetanus) | 2017-02-10 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-pertussis-2015` | World Health Organization | [Pertussis vaccines: WHO position paper – August 2015](https://www.who.int/teams/immunization-vaccines-and-biologicals/global-immunization-policy-and-guidance/who-vaccine-position-papers/pertussis) | 2015-08-28 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
-| `who-pp-hepb-2017` | World Health Organization | [Hepatitis B vaccines: WHO position paper – July 2017](https://www.who.int/teams/immunization-vaccines-and-biologicals/global-immunization-policy-and-guidance/who-vaccine-position-papers/hepatitis-b) | 2017-07-07 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
+| `who-pp-hepb-2017` | World Health Organization | [Hepatitis B vaccines: WHO position paper – July 2017](https://www.who.int/publications/i/item/WER9227) | 2017-07-07 | 2026-12-30 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-typhoid-2026` | World Health Organization | [WHO position paper on typhoid vaccines, August 2026](https://www.who.int/publications/i/item/who-position-paper-on-typhoid-vaccines--august-2026) | 2026-08-18 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-hpv-2022` | World Health Organization | [Human papillomavirus vaccines: WHO position paper, December 2022](https://www.who.int/publications/i/item/who-wer9750-645-672) | 2022-12-16 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
 | `who-pp-cholera-2017` | World Health Organization | [Cholera vaccines: WHO position paper – August 2017](https://www.who.int/publications/i/item/WER9234-477-500) | 2017-08-25 | 2026-11-21 | authoritative-for-clinical-claims | fetched-and-reviewed |
@@ -309,9 +302,9 @@ No inconsistencies found in the structured records. All localized claim values c
 | `who-fs-mpox` | World Health Organization | [Mpox — WHO fact sheet](https://www.who.int/news-room/fact-sheets/detail/monkeypox) | 2024-08-26 | 2026-11-21 | general-information-only | fetched-and-reviewed |
 | `who-fs-je` | World Health Organization | [Japanese encephalitis — WHO fact sheet](https://www.who.int/news-room/fact-sheets/detail/japanese-encephalitis) | 2024-08-06 | 2026-11-21 | general-information-only | fetched-and-reviewed |
 | `who-fs-immunization-coverage` | World Health Organization | [Immunization coverage — WHO fact sheet](https://www.who.int/news-room/fact-sheets/detail/immunization-coverage) | 2026-07-15 | 2026-11-21 | general-information-only | fetched-and-reviewed |
-| `who-fs-malaria` | World Health Organization | [Malaria — WHO fact sheet](https://www.who.int/news-room/fact-sheets/detail/malaria) | — | 2026-11-21 | general-information-only | registered-unverified |
-| `who-covid-19-emergencies` | World Health Organization | [Coronavirus disease (COVID-19) — WHO Health Emergencies](https://www.who.int/emergencies/diseases/novel-coronavirus-2019) | — | 2026-11-21 | general-information-only | registered-unverified |
-| `gavi-bangladesh-country` | Gavi, the Vaccine Alliance | [Bangladesh — Gavi country information (page not located during review)](https://www.gavi.org) | — | 2026-11-21 | insufficient-for-clinical | registered-unverified |
+| `who-fs-malaria` | World Health Organization | [Malaria — WHO fact sheet](https://www.who.int/news-room/fact-sheets/detail/malaria) | 2026-12-09 | 2026-12-30 | general-information-only | fetched-and-reviewed |
+| `who-covid-sage-roadmap-2023` | World Health Organization | [WHO SAGE Roadmap for prioritizing uses of COVID-19 vaccines (10 Nov…](https://www.who.int/publications/i/item/WHO-2019-nCoV-Vaccines-SAGE-Prioritization-2023.2) | 2023-11-10 | 2026-12-30 | authoritative-for-programme-facts | fetched-and-reviewed |
+| `gavi-bangladesh-country` | Gavi, the Vaccine Alliance | [Gavi South-East Asia Country Hub — Bangladesh](https://www.gavi.org/programmes-impact/country-hub/south-east-asia/bangladesh) | — | 2026-12-30 | authoritative-for-programme-facts | fetched-and-reviewed |
 | `who-homepage` | World Health Organization | [WHO home page](https://www.who.int) | — | 2026-11-21 | insufficient-for-clinical | rejected-insufficient |
 | `who-bangladesh-homepage` | WHO Country Office for Bangladesh | [WHO Bangladesh home page](https://www.who.int/bangladesh) | — | 2026-11-21 | insufficient-for-clinical | rejected-insufficient |
 | `dghs-homepage` | Directorate General of Health Services (DGHS), Bangladesh | [DGHS home page](https://dghs.gov.bd) | — | 2026-11-21 | insufficient-for-clinical | rejected-insufficient |

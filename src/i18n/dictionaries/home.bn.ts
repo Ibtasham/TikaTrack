@@ -15,13 +15,14 @@ export const bn: TranslationDictionary = {
   'home.offline.title': 'অফলাইনে চলে, তথ্য থাকে স্থানীয়ভাবে',
   'home.offline.body':
     'অ্যাকাউন্ট লাগে না। প্রোফাইল, ডোজ ও রিমাইন্ডার আপনার ব্রাউজারেই থাকে এবং ক্লাউড সিঙ্ক চালু না করলে ডিভাইস ছেড়ে যায় না। অ্যাপটিও ক্যাশ হয়ে থাকে, তাই একদম নেটওয়ার্ক ছাড়াই খোলে।',
-  'home.hero.title': 'পরিবারের সবার জন্য প্রতিটি টিকা, সঠিক সময়ে।',
+  'home.hero.title': 'প্রতিটি শিশুর অধিকার তার টিকাদান যাত্রা সম্পূর্ণ করা।',
   'home.hero.subtitle':
-    'বাংলাদেশের জন্য নির্ভরযোগ্য সূত্রসহ টিকাদান সূচি, ক্যাচ-আপ পরিকল্পনা, ডোজ ট্র্যাকিং এবং ৬৪ জেলাজুড়ে ১৭৫টি যাচাইকৃত কেন্দ্র — ইংরেজি ও বাংলায়, এবং সবকিছু অফলাইনে কাজ করে।',
+    'সহজলভ্য, দ্বিভাষিক ও অফলাইন-প্রথম প্রযুক্তির মাধ্যমে টিকাট্র্যাক পরিবার, কমিউনিটি স্বাস্থ্যকর্মী এবং টিকাদান সেবাদাতাদের সংযুক্ত করে টিকাদান ফলো-আপ উন্নত করতে সহায়তা করে।',
   'home.hero.primary': 'সকল বয়সের সূচি দেখুন',
   'home.hero.secondary': 'পরিবারের সদস্য যোগ করুন',
   'home.hero.tertiary': 'টিকাবটকে জিজ্ঞাসা করুন',
   'home.hero.readiness': 'প্রস্তুতি পরামর্শক',
+  'home.hero.showcase': 'হাল্ট প্রাইজ শোকেস',
   'home.features.schedule.title': 'সকল বয়সের টিকা সূচি',
   'home.features.schedule.body':
     'নবজাতক থেকে ৬৫+ প্রবীণ পর্যন্ত পূর্ণাঙ্গ সূচি: বাংলাদেশ ইপিআই, স্কুল বুস্টার, এইচপিভি, গর্ভাবস্থা, হজ ও ক্যাচ-আপ।',
@@ -161,5 +162,50 @@ export const bn: TranslationDictionary = {
   'home.explorer.dobNextDue': 'পরবর্তী: {0} ({1})',
   'home.explorer.dobAllDone': 'সব মূল ইপিআই ডোজ সম্পন্ন',
   'home.explorer.saveProfile': 'ট্র্যাকারে সংরক্ষণ করুন',
+
+  // Editorial showcase & regional explorer
+  'home.story.eyebrow': 'বাংলাদেশের পরিবারের জন্য তৈরি',
+  'home.story.title': 'প্রথম ক্লিনিক ভিজিট থেকেই শান্ত, নির্ভরযোগ্য টিকাদান রেকর্ড',
+  'home.story.body':
+    'কাগজের ইপিআই কার্ড ছিঁড়ে যায়, ম্লান হয় বা ঘরে ফেলে আসা হয়। টিকাট্র্যাক সরকারি সূচি, ক্যাচ-আপ যাচাই, পার্শ্বপ্রতিক্রিয়া নির্দেশিকা ও কাছের কেন্দ্রগুলোকে এক বাংলা-ইংরেজি সঙ্গীতে এনে দেয় — দুর্বল নেটওয়ার্কেও সহজে খোলে।',
+  'home.story.ctaPrimary': 'যাচাইকৃত কেন্দ্র দেখুন',
+  'home.story.ctaSecondary': 'সম্পূর্ণ পদ্ধতি জানুন',
+  'home.story.imageAlt':
+    'বাংলাদেশের একটি আলোকিত টিকাদান ক্লিনিকে সুস্থ শিশুকে কোলে নিয়ে হাসিমুখে বসে থাকা মা',
+  'home.story.caption': 'নিয়মিত শিশুর টিকাদান · ডিজিএইচএস ইপিআই সূচি',
+
+  'home.divisions.eyebrow': 'দেশব্যাপী কেন্দ্র তালিকা',
+  'home.divisions.title': 'বিভাগ অনুযায়ী যাচাইকৃত কেন্দ্র খুঁজুন',
+  'home.divisions.subtitle':
+    'বাংলাদেশের ৮টি বিভাগের সরকারি, বেসরকারি, এনজিও ও হাসপাতাল টিকাদান কেন্দ্রে সরাসরি চলে যান।',
+  'home.divisions.viewAll': 'পূর্ণাঙ্গ ম্যাপ ও তালিকা',
+  'home.divisions.centresCount': '{0}টি কেন্দ্র',
+
+  'home.spotlight.eyebrow': 'বিশেষ ইন্টারঅ্যাক্টিভ ল্যাব',
+  'home.spotlight.title': '+২°সে থেকে +৮°সে কোল্ড-চেইন কেন গুরুত্বপূর্ণ দেখুন',
+  'home.spotlight.body':
+    'ইন্টারঅ্যাক্টিভ ৩ডি-তে একটি WHO PQS ভ্যাকসিন ক্যারিয়ার ঘুরে দেখুন, তাপমাত্রা পরিবর্তনের প্রভাব পরীক্ষা করুন এবং প্রতি ডোজের আগে সঠিক VVM স্টিকার চেনার কৌশল শিখুন।',
+  'home.spotlight.cta': '৩ডি কোল্ড-চেইন ল্যাব খুলুন',
+  'home.spotlight.compareCta': 'টিকা তুলনা করুন',
+  'home.spotlight.imageAlt':
+    'সবুজ ঢাকনাযুক্ত ভ্যাকসিন ভায়াল ও ডিজিটাল তাপমাত্রা প্রোবসহ কোল্ড-চেইন ভ্যাকসিন ক্যারিয়ার',
+
+  // C5 Bangladesh-first family home actions, connectivity & voice guidance
+  'home.familyActions.title': 'আজ আপনি কী করতে চান?',
+  'home.familyActions.subtitle': 'দৈনন্দিন টিকাদানের জন্য সহজ ও বড় বাটন — ইন্টারনেট ছাড়াই কাজ করে।',
+  'home.familyActions.addChild': 'শিশু যোগ করুন',
+  'home.familyActions.nextDose': 'পরবর্তী টিকা দেখুন',
+  'home.familyActions.recordDose': 'টিকা নথিভুক্ত করুন',
+  'home.familyActions.history': 'পরিবারের ইতিহাস',
+  'home.familyActions.findCentre': 'টিকাদান কেন্দ্র খুঁজুন',
+  'home.familyActions.chw': 'স্বাস্থ্যকর্মীর সহায়তা',
+  'home.familyActions.listenGuide': 'সারসংক্ষেপ শুনুন',
+  'home.familyActions.voiceUnavailable': 'এই ব্রাউজারে ভয়েস নির্দেশনা চালু নেই।',
+  'home.connectivity.offlineAvailable': 'অফলাইনে ব্যবহারযোগ্য',
+  'home.connectivity.savedLocally': 'ফোনে সংরক্ষিত',
+  'home.connectivity.pendingSync': '{0}টি সিঙ্কের অপেক্ষায়',
+  'home.connectivity.syncFailed': '{0}টি সিঙ্ক ব্যর্থ হয়েছে',
+  'home.connectivity.upToDate': 'স্থানীয় তথ্য হালনাগাদ',
+  'home.explore.note': 'দৈনন্দিন ব্যবহার সহজ রাখতে শিক্ষা ও বিশ্লেষণমূলক টুলগুলো নিচে সাজানো আছে।',
 };
 

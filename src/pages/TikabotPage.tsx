@@ -74,6 +74,9 @@ interface PersistedBotMessage extends ChatMessage {
   relatedQuestions?: string[];
   groundingSources?: GroundingSource[];
   modelUsed?: string;
+  evidenceStatus?: string;
+  containsUnverifiedClaims?: boolean;
+  educationalDisclaimer?: string;
 }
 
 interface GeminiApiFailure {
@@ -231,13 +234,16 @@ export default function TikabotPage() {
       return {
         id: createMessageId(),
         role: 'bot',
-        text: result.fallback ? t('tikabot.fallback') : result.text,
+        text: result.fallback && !result.text ? t('tikabot.fallback') : result.text,
         category: result.category,
         confidence: result.confidence,
         sources: result.sources,
         relatedQuestions: related,
         personalised,
         modelUsed: 'offline-rag',
+        evidenceStatus: result.evidenceStatus,
+        containsUnverifiedClaims: result.containsUnverifiedClaims,
+        educationalDisclaimer: result.educationalDisclaimer,
         createdAt: Date.now(),
       };
     },
@@ -868,6 +874,20 @@ export default function TikabotPage() {
                           {bot.modelUsed && bot.modelUsed !== 'offline-rag' && (
                             <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
                               {bot.modelUsed}
+                            </span>
+                          )}
+                          {bot.evidenceStatus && bot.category !== 'conversation' && (
+                            <span
+                              className={`text-[11px] font-semibold ${
+                                bot.evidenceStatus === 'VERIFIED'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : bot.evidenceStatus === 'CONFLICTING' ||
+                                      bot.evidenceStatus === 'UNVERIFIABLE'
+                                    ? 'text-amber-700 dark:text-amber-400'
+                                    : 'text-sky-700 dark:text-sky-400'
+                              }`}
+                            >
+                              {bot.evidenceStatus}
                             </span>
                           )}
                           {bot.sources?.map((source) => (

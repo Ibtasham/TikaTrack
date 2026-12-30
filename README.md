@@ -21,8 +21,8 @@
   - Browser `SpeechRecognition` voice input in TikaBot and Quick Search (`⌘K`), contextual quick-reply chips, and optional server-proxied Gemini streaming, TTS, and Live Voice Q&A via `/api/ai/*` and WebSocket `/api/live`.
 - **Protected Digital Vaccination Passport**:
   - QR certificates with per-device HMAC (`TIKAPASS2`) and cross-device verifiable ECDSA P-256 signatures (`TIKAPASS3`), protected by WebAuthn passkeys or a 6-digit PIN vault lock, with printable/PNG/SVG certificate export and Unicode Bangla rendering.
-- **3D Cold-Chain Explorer, Readiness & Vaccination Centres**:
-  - Interactive React-Three-Fiber WHO PQS cold-chain storage & EPI vaccine lab standards visualization (`/cold-chain`), travel/clinical readiness scenarios (`/readiness`), vaccine comparison (`/compare`), and Bangladesh vaccination centre locator (`/centres` with Google Maps Platform integration).
+- **3D Cold-Chain Explorer, Outreach, Partners & Vaccination Centres**:
+  - Interactive React-Three-Fiber WHO PQS cold-chain storage & EPI vaccine lab standards visualization (`/cold-chain`), travel/clinical readiness scenarios (`/readiness`), vaccine comparison (`/compare`), Bangladesh vaccination centre locator (`/centres` with honest provenance badges and Google Maps Platform integration), offline-first community health worker missed-dose recovery queue (`/outreach`), privacy-safe impact measurement (`/impact`), and clinic/NGO partner workflows with ECDSA P-256 dose attestations (`/partner`).
 - **Curated Themes & Accessibility**:
   - Warm wooden Day Mode default paired with Bamboo, Botanical, Terracotta, Coastal, and Indigo palettes, Dark Mode, and pre-paint theme/language initialization with adjustable text sizes.
 - **Flexible Storage & Sync**:
@@ -76,9 +76,9 @@ cp .env.example .env
 │   ├── contexts/        # Auth, Profiles, I18n, Theme, and Toast providers
 │   ├── data/            # Bangladesh EPI schedule, centres & clinical evidence registry
 │   ├── db/              # Drizzle ORM PostgreSQL schema & family repository
-│   ├── i18n/            # 26 English & Bangla dictionary pairs
-│   ├── lib/             # Scheduler, countdown, offline cache, local notifications, QR crypto
-│   ├── pages/           # Route views (Home, Tracker, Schedule, Passport, Centres, TikaBot, etc.)
+│   ├── i18n/            # 29 English & Bangla dictionary pairs
+│   ├── lib/             # Scheduler, countdown, offline cache, outreach queue, QR & issuer crypto
+│   ├── pages/           # Route views (Home, Tracker, Schedule, Outreach, Impact, Partner, Passport, Centres, TikaBot, etc.)
 │   └── tests/           # Vitest unit, component, i18n parity, and integration tests
 ├── server.ts            # Express API server, WebSocket live voice, Web Push & static host
 ├── sw.template.js       # Service Worker template (app shell + offline EPI/profile cache)
@@ -102,6 +102,8 @@ NODE_ENV=production npm start
 
 ## Documentation
 
+- [Hult Prize Readiness Report](docs/HULT-PRIZE-READINESS-REPORT.md)
+- [Field Pilot & Validation Toolkit](docs/pilot/README.md)
 - [Architecture & Data Invariants](docs/ARCHITECTURE.md)
 - [Deployment & Environment Guide](docs/DEPLOYMENT.md)
 - [Evidence Review](docs/EVIDENCE-REVIEW.md)

@@ -1,0 +1,45 @@
+import type { TranslationDictionary } from '../types';
+
+export const en: TranslationDictionary = {
+  'partner.eyebrow': 'Clinic & NGO Partner Workspace',
+  'partner.title': 'Partner Continuity & Verification Portal',
+  'partner.subtitle':
+    'Local prototype workflow for clinics, vaccination centres, and NGO partners to issue countersigned dose attestations, print bilingual enrolment posters, and export PII-redacted donor cohort reports.',
+  'partner.prototypeNotice':
+    'Browser-local prototype keys are used here for demonstration. Institutional or national recognition requires server-side key custody and authorized governance.',
+  'partner.org.heading': 'Organization & Issuer Key',
+  'partner.org.nameLabel': 'Organization / Clinic name',
+  'partner.org.idLabel': 'Issuer ID',
+  'partner.org.roleLabel': 'Active workspace role',
+  'partner.org.role.org_admin': 'Organization admin',
+  'partner.org.role.clinician': 'Clinician',
+  'partner.org.role.chw': 'Community health worker',
+  'partner.org.role.viewer': 'Donor / Viewer',
+  'partner.org.generateKey': 'Generate issuer key pair (ECDSA P-256)',
+  'partner.org.keyReady': 'Active issuer key ready for signing',
+  'partner.org.keyMissing': 'No issuer key generated yet',
+  'partner.attest.heading': 'Verify & Countersign Dose',
+  'partner.attest.openBtn': 'Countersign dose',
+  'partner.attest.childLabel': 'Saved profile',
+  'partner.attest.vaccineLabel': 'Vaccine ID',
+  'partner.attest.doseNumberLabel': 'Dose number',
+  'partner.attest.dateLabel': 'Administered date',
+  'partner.attest.batchLabel': 'Batch / lot (optional)',
+  'partner.attest.signerLabel': 'Clinician / nurse label',
+  'partner.attest.signBtn': 'Sign attestation',
+  'partner.attest.revokeBtn': 'Revoke',
+  'partner.attest.revoked': 'Revoked',
+  'partner.attest.valid': 'Signature valid',
+  'partner.attest.invalid': 'Signature invalid',
+  'partner.attest.empty': 'No issuer-signed dose attestations recorded yet.',
+  'partner.attest.noPermission': 'Current role cannot countersign doses.',
+  'partner.poster.heading': 'Printable Clinic Desk Enrolment Poster',
+  'partner.poster.subtitle':
+    'Display at your vaccination desk so caregivers can scan and open their offline bilingual schedule.',
+  'partner.poster.printBtn': 'Print poster',
+  'partner.poster.cohortLabel': 'Cohort tag (optional)',
+  'partner.export.heading': 'Anonymized Cohort Export',
+  'partner.export.subtitle':
+    'Exports age bands, dose counts, issuer-verified counts, and outreach status only. Names, phones, and exact DOBs are stripped.',
+  'partner.export.button': 'Download anonymized CSV',
+};

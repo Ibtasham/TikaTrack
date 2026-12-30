@@ -290,6 +290,9 @@ export const en: TranslationDictionary = {
   'tracker.sample.hint':
     'Preview TikaTrack immediately with a sample infant (15 weeks) and adult household — stored locally and erasable anytime.',
   'tracker.sample.loaded': 'Loaded sample family (Ayaan & Nusrat Rahman)',
+  'tracker.email.button': 'Email',
+  'tracker.email.title': 'Email this member’s vaccination summary',
 };
+
 
 

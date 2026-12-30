@@ -3,30 +3,33 @@ import { Route, Routes } from 'react-router-dom';
 
 import { PageSkeleton } from './components/Skeleton';
 import { Layout } from './layout/Layout';
-import AboutPage from './pages/AboutPage';
-import AuthPage from './pages/AuthPage';
-import CentresPage from './pages/CentresPage';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
-import PrivacyPage from './pages/PrivacyPage';
-import SchedulePage from './pages/SchedulePage';
-import TikabotPage from './pages/TikabotPage';
 import TrackerPage from './pages/TrackerPage';
-import VaccineDetailPage from './pages/VaccineDetailPage';
-import VaccinesPage from './pages/VaccinesPage';
 
 /**
- * Routes that pull in a heavy dependency (recharts) or are visited rarely are
- * code-split. Everything else stays in the main chunk so the first navigation
- * is instant — the app is meant to work offline, and an offline user should not
- * be waiting on a lazy chunk that was never cached.
+ * Heavy routes and secondary utilities are code-split so first load on 3G
+ * stays lean. Service Worker caches visited chunks for full offline reuse.
  */
+const AboutPage = lazy(() => import('./pages/AboutPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const CentresPage = lazy(() => import('./pages/CentresPage'));
 const ColdChainLabPage = lazy(() => import('./pages/ColdChainLabPage'));
 const ComparePage = lazy(() => import('./pages/ComparePage'));
+const ImpactPage = lazy(() => import('./pages/ImpactPage'));
+const OutreachPage = lazy(() => import('./pages/OutreachPage'));
+const PartnerDashboardPage = lazy(() => import('./pages/PartnerDashboardPage'));
 const PassportPage = lazy(() => import('./pages/PassportPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const ReadinessPage = lazy(() => import('./pages/ReadinessPage'));
+const EvidencePage = lazy(() => import('./pages/EvidencePage'));
 const RemindersPage = lazy(() => import('./pages/RemindersPage'));
+const SchedulePage = lazy(() => import('./pages/SchedulePage'));
+const ShowcasePage = lazy(() => import('./pages/ShowcasePage'));
+const TikabotPage = lazy(() => import('./pages/TikabotPage'));
+const VaccineDetailPage = lazy(() => import('./pages/VaccineDetailPage'));
+const VaccinesPage = lazy(() => import('./pages/VaccinesPage'));
 
 /**
  * The route table.
@@ -41,13 +44,48 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
 
-        <Route path="vaccines" element={<VaccinesPage />} />
-        <Route path="vaccines/:vaccineId" element={<VaccineDetailPage />} />
+        <Route
+          path="vaccines"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <VaccinesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="vaccines/:vaccineId"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <VaccineDetailPage />
+            </Suspense>
+          }
+        />
 
-        <Route path="schedule" element={<SchedulePage />} />
+        <Route
+          path="schedule"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <SchedulePage />
+            </Suspense>
+          }
+        />
         <Route path="tracker" element={<TrackerPage />} />
-        <Route path="centres" element={<CentresPage />} />
-        <Route path="tikabot" element={<TikabotPage />} />
+        <Route
+          path="centres"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <CentresPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tikabot"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <TikabotPage />
+            </Suspense>
+          }
+        />
 
         <Route
           path="analytics"
@@ -97,10 +135,72 @@ export function AppRoutes() {
             </Suspense>
           }
         />
+        <Route
+          path="impact"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <ImpactPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="outreach"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <OutreachPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="partner"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <PartnerDashboardPage />
+            </Suspense>
+          }
+        />
 
-        <Route path="auth" element={<AuthPage />} />
-        <Route path="privacy" element={<PrivacyPage />} />
-        <Route path="about" element={<AboutPage />} />
+        <Route
+          path="evidence"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <EvidencePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="showcase"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <ShowcasePage />
+            </Suspense>
+          }
+        />
+
+        <Route
+          path="auth"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <AuthPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="privacy"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <PrivacyPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="about"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <AboutPage />
+            </Suspense>
+          }
+        />
 
         {/* Catch-all — must stay last so it cannot shadow a real route. */}
         <Route path="*" element={<NotFoundPage />} />

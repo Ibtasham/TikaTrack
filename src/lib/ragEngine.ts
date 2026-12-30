@@ -23,8 +23,11 @@ import type { Language } from '../i18n/types.ts';
 import { faqDatabase, type FAQEntry } from '../data/tikabot.ts';
 import { getVaccineClinicalProfile } from '../data/vaccineClinicalDetails.ts';
 import { allVaccines, type Vaccine } from '../data/vaccines.ts';
-import { isPublishable, programmeFor } from '../data/evidence/bridge.ts';
+import { bridgeFor, isPublishable, programmeFor } from '../data/evidence/bridge.ts';
+import { getConflict } from '../data/evidence/conflicts.ts';
+import { claimsOf, getRecordByLegacyId } from '../data/evidence/records.ts';
 import { isDocumentLevelSourceUrl } from '../data/evidence/sources.ts';
+import type { GovernanceStatus } from '../data/evidence/governance.ts';
 
 export type DocumentKind = 'faq' | 'vaccine';
 
@@ -44,6 +47,12 @@ export interface KnowledgeDocument {
   related: string[];
   /** Emergency content must be surfaced verbatim and above everything else. */
   urgent?: boolean;
+  /** Normalized governance review status. */
+  governanceStatus: GovernanceStatus;
+  /** Whether TikaBot may present clinical claims here as established verified facts. */
+  approvedForFact: boolean;
+  /** Unresolved conflict ids associated with this document. */
+  conflictIds?: string[];
 }
 
 export interface RetrievedPassage {
@@ -56,7 +65,7 @@ export interface RetrievedPassage {
 export interface BotAnswer {
   /** The text to show the user. */
   text: string;
-  /** `true` when nothing scored above the confidence floor. */
+  /** `true` when nothing scored above the confidence floor or content cannot be verified. */
   fallback: boolean;
   /** 0..1 — retrieval confidence, shown in the UI as an honesty signal. */
   confidence: number;
@@ -66,6 +75,16 @@ export interface BotAnswer {
   /** Set when the query looks like an emergency. */
   urgent: boolean;
   category?: string;
+  /** Governance status summary of the documents used to compose this answer. */
+  evidenceStatus?: GovernanceStatus | 'UNVERIFIABLE';
+  /** True when any answer passage awaits clinical review or carries an unresolved conflict. */
+  containsUnverifiedClaims?: boolean;
+  /** Always distinguishes educational guidance from professional medical advice. */
+  educationalDisclaimer?: string;
+  /** Safe referral notice when professional medical care is warranted. */
+  safeReferral?: string;
+  /** Set when query asked for diagnosis, prescription, or symptom-based medical decision. */
+  refusedDiagnostic?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -106,13 +125,45 @@ function vaccineToDocument(vaccine: Vaccine): KnowledgeDocument {
   const sources = [vaccine.source, vaccine.sourceUrl].filter(
     (value): value is string => typeof value === 'string' && isDocumentLevelSourceUrl(value),
   );
+  const bridge = bridgeFor(vaccine.id);
+  const record = getRecordByLegacyId(vaccine.id);
+  const openConflictIds = (bridge?.conflicts ?? []).filter(
+    (id) => getConflict(id)?.status === 'unresolved',
+  );
+  const hasUnverifiedClinicalClaims = record
+    ? claimsOf(record).some(
+        (claim) =>
+          claim.kind !== 'programme-fact' &&
+          claim.kind !== 'disease-burden' &&
+          claim.kind !== 'general-description' &&
+          claim.reviewStatus !== 'evidence-verified',
+      )
+    : true;
+  const hasGapFlag =
+    bridge?.flags.includes('efficacy-without-source') ||
+    bridge?.flags.includes('awaiting-professional-review') ||
+    bridge?.flags.includes('source-url-is-homepage');
+  const isVerified =
+    bridge?.reviewStatus === 'evidence-verified' &&
+    openConflictIds.length === 0 &&
+    !hasGapFlag &&
+    !hasUnverifiedClinicalClaims;
+  const governanceStatus: GovernanceStatus =
+    openConflictIds.length > 0
+      ? 'CONFLICTING'
+      : isVerified
+        ? 'VERIFIED'
+        : sources.length === 0
+          ? 'SOURCE_INSUFFICIENT'
+          : 'PENDING_REVIEW';
+
   const clinical = getVaccineClinicalProfile(vaccine);
-  return {
-    id: `vaccine-${vaccine.id}`,
-    kind: 'vaccine',
-    title: { en: vaccine.name.en, bn: vaccine.name.bn },
-    body: {
-      en: [
+  const programme = programmeFor(vaccine.id);
+
+  // Safety rule (C1): unreviewed or conflicting clinical claims must NEVER be
+  // presented as established facts in TikaBot responses.
+  const enBody = isVerified
+    ? [
         `${vaccine.fullName.en} protects against ${vaccine.disease.en}.`,
         `Type: ${clinical.platform.en}. Route: ${clinical.route.en} (${clinical.doseVolume.en}).`,
         `Schedule: ${vaccine.schedule.en}. Dosing & catch-up: ${clinical.dosingProtocol.en}`,
@@ -126,8 +177,17 @@ function vaccineToDocument(vaccine: Vaccine): KnowledgeDocument {
         vaccine.description.en,
       ]
         .filter(Boolean)
-        .join(' '),
-      bn: [
+        .join(' ')
+    : [
+        `${vaccine.fullName.en} (${vaccine.name.en}) is listed for ${vaccine.disease.en} (programme classification: ${programme}).`,
+        openConflictIds.length > 0
+          ? `Important notice: This entry has unresolved conflicting source information (${openConflictIds.join(', ')}). TikaBot cannot state its routine schedule or clinical dosing details as verified fact.`
+          : 'Important notice: Detailed clinical dosing, efficacy, and contraindication values for this vaccine are awaiting independent professional clinical review and are not presented as established facts.',
+        'Please consult a qualified healthcare provider or your nearest Bangladesh EPI centre to confirm current recommendations.',
+      ].join(' ');
+
+  const bnBody = isVerified
+    ? [
         `${vaccine.fullName.bn} — ${vaccine.disease.bn} থেকে সুরক্ষা দেয়।`,
         `ধরন: ${clinical.platform.bn}। প্রয়োগের পথ: ${clinical.route.bn} (${clinical.doseVolume.bn})।`,
         `সূচি: ${vaccine.schedule.bn}। ডোজ ও ক্যাচ-আপ: ${clinical.dosingProtocol.bn}`,
@@ -141,14 +201,26 @@ function vaccineToDocument(vaccine: Vaccine): KnowledgeDocument {
         vaccine.description.bn,
       ]
         .filter(Boolean)
-        .join(' '),
-    },
+        .join(' ')
+    : [
+        `${vaccine.fullName.bn} (${vaccine.name.bn}) — ${vaccine.disease.bn} প্রতিরোধের সাথে সম্পর্কিত (কর্মসূচি শ্রেণি: ${programme})।`,
+        openConflictIds.length > 0
+          ? `গুরুত্বপূর্ণ সতর্কতা: এই টিকার তথ্যে অমীমাংসিত সূত্র-দ্বন্দ্ব রয়েছে (${openConflictIds.join(', ')})। তাই এর নিয়মিত সূচি বা ক্লিনিকাল ডোজ তথ্যকে যাচাইকৃত সত্য হিসেবে উপস্থাপন করা হচ্ছে না।`
+          : 'গুরুত্বপূর্ণ সতর্কতা: এই টিকার বিস্তারিত ডোজ, কার্যকারিতা ও নিষেধাজ্ঞার তথ্য এখনো যোগ্য চিকিৎসকের পর্যালোচনার অপেক্ষায় রয়েছে এবং প্রতিষ্ঠিত তথ্য হিসেবে উপস্থাপন করা হচ্ছে না।',
+        'সর্বশেষ নির্দেশনা নিশ্চিত করতে যোগ্য চিকিৎসক বা নিকটস্থ বাংলাদেশ ইপিআই কেন্দ্রের পরামর্শ নিন।',
+      ].join(' ');
+
+  return {
+    id: `vaccine-${vaccine.id}`,
+    kind: 'vaccine',
+    title: { en: vaccine.name.en, bn: vaccine.name.bn },
+    body: { en: enBody, bn: bnBody },
     keywords: {
       en: [
         vaccine.id,
         vaccine.disease.en,
         vaccine.category,
-        programmeFor(vaccine.id),
+        programme,
         vaccine.ageGroup,
         vaccine.introduced,
         clinical.platform.en,
@@ -160,7 +232,7 @@ function vaccineToDocument(vaccine: Vaccine): KnowledgeDocument {
       bn: [
         vaccine.id,
         vaccine.disease.bn,
-        programmeFor(vaccine.id),
+        programme,
         vaccine.ageGroup,
         clinical.platform.bn,
         clinical.route.bn,
@@ -172,13 +244,17 @@ function vaccineToDocument(vaccine: Vaccine): KnowledgeDocument {
     // Priority follows the evidence-based classification, not the legacy
     // `category` field: hexavalent and MMR are labelled "routine" in the 2.x
     // dataset but are not national-programme antigens (conflict C-004).
-    priority: programmeFor(vaccine.id) === 'bd-nip-routine' ? 'high' : 'medium',
+    priority: programme === 'bd-nip-routine' ? 'high' : 'medium',
     sources,
     related: [],
+    governanceStatus,
+    approvedForFact: isVerified,
+    conflictIds: openConflictIds,
   };
 }
 
 function faqToDocument(entry: FAQEntry): KnowledgeDocument {
+  const hasTcvConflict = entry.id === 'schedule-basic';
   return {
     id: entry.id,
     kind: 'faq',
@@ -193,6 +269,9 @@ function faqToDocument(entry: FAQEntry): KnowledgeDocument {
     sources: entry.sources ?? [],
     related: entry.relatedQuestions ?? [],
     urgent: entry.category === URGENT_CATEGORY,
+    governanceStatus: hasTcvConflict ? 'CONFLICTING' : 'PENDING_REVIEW',
+    approvedForFact: false,
+    conflictIds: hasTcvConflict ? ['C-006'] : [],
   };
 }
 
@@ -720,24 +799,73 @@ export function matchConversationalIntent(
   return null;
 }
 
+const DIAGNOSTIC_OR_PRESCRIPTION_PATTERN =
+  /\b(diagnos\w*|prescrib\w*|prescription|what medicine|which medicine|which antibiotic|dosage of paracetamol|mg dose|should i give (?:my|the) (?:child|baby)|does my (?:child|baby) have|is my (?:child|baby) safe to skip)\b|রোগ নির্ণয়|কী ওষুধ|কোন ওষুধ|অ্যান্টিবায়োটিক|কতটুকু ওষুধ|প্রেসক্রিপশন|আমার শিশুর কি .* রোগ/i;
+
+export function isDiagnosticOrPrescriptionQuery(query: string): boolean {
+  const text = (query ?? '').trim();
+  if (!text) return false;
+  return DIAGNOSTIC_OR_PRESCRIPTION_PATTERN.test(text);
+}
+
+function educationalDisclaimerFor(language: Language): string {
+  return language === 'bn'
+    ? 'শিক্ষামূলক তথ্য: এটি পেশাদার চিকিৎসা পরামর্শ, রোগ নির্ণয় বা প্রেসক্রিপশন নয়।'
+    : 'Educational information only — not medical advice, diagnosis, or a prescription.';
+}
+
+function safeReferralFor(language: Language): string {
+  return language === 'bn'
+    ? 'ব্যক্তিগত চিকিৎসা সিদ্ধান্তের জন্য যোগ্য চিকিৎসকের সাথে পরামর্শ করুন, স্বাস্থ্য বাতায়ন ১৬২৬৩ নম্বরে কল করুন, অথবা জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।'
+    : 'For individualized medical decisions, consult a qualified healthcare provider, call Bangladesh Health Hotline 16263, or call 999 in an emergency.';
+}
+
 /**
  * Answer a question.
  *
  * Handles natural conversational greetings and general assistant queries first,
- * then assembles clinical/programme replies from retrieved sourced passages.
- * When nothing clears the confidence floor the bot says so and points at the
- * hotline, which is the only safe behaviour for a health assistant.
+ * blocks diagnosis/prescription requests safely, then assembles replies from
+ * retrieved passages with explicit evidence-status transparency. When nothing
+ * clears the confidence floor, the bot explicitly says it cannot verify the
+ * information and refers the user to official care.
  */
 export function answer(
   query: string,
   language: Language,
-  options: { limit?: number } = {},
+  options: { limit?: number; verifiedOnly?: boolean } = {},
 ): BotAnswer {
   const conversational = matchConversationalIntent(query, language);
   if (conversational) return conversational;
 
-  const passages = retrieve(query, { language, limit: options.limit ?? 3 });
   const urgent = isUrgentQuery(query);
+  const disclaimer = educationalDisclaimerFor(language);
+  const referral = safeReferralFor(language);
+
+  if (isDiagnosticOrPrescriptionQuery(query) && !urgent) {
+    return {
+      text:
+        language === 'bn'
+          ? 'আমি কোনো শিশুর রোগ নির্ণয় করতে, ওষুধ বা ডোজ নির্ধারণ করতে, বা লক্ষণের ভিত্তিতে ব্যক্তিগত চিকিৎসা সিদ্ধান্ত দিতে পারি না। অনুগ্রহ করে একজন যোগ্য চিকিৎসকের সাথে পরামর্শ করুন বা স্বাস্থ্য বাতায়ন ১৬২৬৩ নম্বরে কল করুন।'
+          : 'I cannot diagnose a child, prescribe medications or dosages, or make individualized medical decisions from symptoms. Please consult a qualified doctor or call Bangladesh Health Hotline 16263 (or 999 for emergencies).',
+      fallback: false,
+      confidence: 1,
+      passages: [],
+      sources: [],
+      relatedIds: ['urgent-fever', 'mild-illness'],
+      urgent: false,
+      category: 'safety-referral',
+      evidenceStatus: 'UNVERIFIABLE',
+      containsUnverifiedClaims: false,
+      educationalDisclaimer: disclaimer,
+      safeReferral: referral,
+      refusedDiagnostic: true,
+    };
+  }
+
+  const rawPassages = retrieve(query, { language, limit: options.limit ?? 3 });
+  const passages = options.verifiedOnly
+    ? rawPassages.filter((passage) => passage.document.approvedForFact)
+    : rawPassages;
 
   // Emergency guidance always goes first and is always shown, even on a weak
   // match: the cost of a false positive here is one extra paragraph.
@@ -749,13 +877,20 @@ export function answer(
 
   if (ordered.length === 0) {
     return {
-      text: '',
+      text:
+        language === 'bn'
+          ? 'আমি যাচাইকৃত সূত্রের ভিত্তিতে এই তথ্যটি নিশ্চিত করতে পারছি না। অনুগ্রহ করে স্বাস্থ্য বাতায়ন ১৬২৬৩ নম্বরে কল করুন অথবা নিকটস্থ ইপিআই কেন্দ্র বা যোগ্য চিকিৎসকের সাথে যোগাযোগ করুন।'
+          : 'I cannot verify this information from approved evidence records in TikaTrack. Please consult a qualified healthcare provider, visit your nearest EPI centre, or call 16263.',
       fallback: true,
       confidence: 0,
       passages: [],
       sources: [],
       relatedIds: [],
       urgent,
+      evidenceStatus: 'UNVERIFIABLE',
+      containsUnverifiedClaims: false,
+      educationalDisclaimer: disclaimer,
+      safeReferral: referral,
     };
   }
 
@@ -766,6 +901,14 @@ export function answer(
   const weak = confidence < CONFIDENCE_FLOOR;
 
   const used = weak ? ordered.slice(0, 1) : ordered.slice(0, 2);
+  const containsUnverifiedClaims = used.some((passage) => !passage.document.approvedForFact);
+  const hasConflict = used.some((passage) => passage.document.governanceStatus === 'CONFLICTING');
+  const evidenceStatus: GovernanceStatus = hasConflict
+    ? 'CONFLICTING'
+    : containsUnverifiedClaims
+      ? used[0].document.governanceStatus
+      : 'VERIFIED';
+
   const parts = used.map((passage) => localise(passage.document, language));
 
   const sources = [
@@ -785,6 +928,10 @@ export function answer(
     relatedIds,
     urgent,
     category: top.document.category,
+    evidenceStatus,
+    containsUnverifiedClaims,
+    educationalDisclaimer: disclaimer,
+    safeReferral: referral,
   };
 }
 

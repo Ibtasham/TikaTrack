@@ -3,8 +3,13 @@
 TikaTrack can run either as a full-stack Node 22+ Express + React application
 (`server.ts` serving API routes + `dist/`) or as an offline-first static SPA
 build (`dist/`). Cloud sync (Firebase Firestore, Cloud SQL PostgreSQL, or
-optional Supabase), Gemini AI (`/api/tikabot/*` & `/ws/live-voice`), and Web
+optional Supabase), Gemini AI (`/api/ai/*` & `/api/live`), and Web
 Push reminders (`/api/push/*`) activate automatically when configured.
+Read-only status endpoints `/api/messaging/status`, `/api/outreach/status`, and
+`/api/impact/summary` report unconfigured providers and empty pilot counts
+honestly. Partner write endpoints (`/api/partners/demo-request`,
+`/api/partners/org-action`) fail closed with `503`/`501` until backend storage
+is configured.
 
 ## 1. Build & Run
 
@@ -191,9 +196,13 @@ backend and are **never** referenced by this client bundle.
 
 | Variable                   | Required | Default     | Purpose                                                      |
 | -------------------------- | :------: | ----------- | ------------------------------------------------------------ |
-| `GEMINI_API_KEY`           |    no    | _(empty)_   | Server-side Gemini API key for `/api/tikabot/*` & Live voice |
-| `SQL_HOST` / `SQL_USER` / `SQL_PASSWORD` / `SQL_DATABASE` | no | _(empty)_ | Cloud SQL PostgreSQL connection for `/api/family/*` & push store |
+| `GEMINI_API_KEY`           |    no    | _(empty)_   | Server-side Gemini API key for `/api/ai/*` & `/api/live`     |
+| `REQUIRE_AUTH_FOR_AI`      |    no    | `false`     | When `true`, require verified Firebase ID token for AI routes |
+| `SQL_HOST` / `SQL_USER` / `SQL_PASSWORD` / `SQL_DB_NAME` | no | _(empty)_ | Cloud SQL PostgreSQL connection for `/api/family/*`, impact counts & push store |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | no | auto-generated | Persistent Web Push VAPID keys for 48-hour alerts          |
+| `SMS_GATEWAY_URL` / `SMS_GATEWAY_API_KEY` / `SMS_GATEWAY_NAME` | no | _(empty)_ | Optional generic HTTPS SMS gateway (unconfigured by default) |
+| `WHATSAPP_CLOUD_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | no | _(empty)_ | Optional WhatsApp Cloud API credentials (unconfigured by default) |
+| `VITE_FIREBASE_*`          |    no    | `firebase-applet-config.json` | Optional Firebase client overrides (active config: `analog-ellipse-xflln`) |
 | `VITE_GOOGLE_MAPS_API_KEY` |    no    | _(empty)_   | Google Maps JavaScript & Places key for vaccination centres  |
 | `VITE_GOOGLE_MAPS_MAP_ID`  |    no    | `DEMO_MAP_ID` | Optional custom Google Maps Map ID for AdvancedMarker styles |
 | `VITE_SUPABASE_URL`        |    no    | _(empty)_   | Optional Supabase project URL                                |

@@ -11,6 +11,17 @@ import {
   Users,
 } from 'lucide-react';
 
+import { DisplacementReferralCard } from '../components/DisplacementReferralCard';
+import { OfflineTransferCard } from '../components/OfflineTransferCard';
+import { PostVaccineCareCard } from '../components/PostVaccineCareCard';
+import { PrintEpiCard } from '../components/PrintEpiCard';
+import { PrintableWalletCard } from '../components/PrintableWalletCard';
+import { RecordQualityPanel } from '../components/RecordQualityPanel';
+import {
+  SIMPLE_MODE_STORAGE_KEY,
+  SimpleModeToggle,
+  SimpleNextDoseCard,
+} from '../components/SimpleModeToggle';
 import SmartTracker from '../components/SmartTracker';
 import { PageSkeleton } from '../components/Skeleton';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -39,6 +50,25 @@ export default function TrackerPage() {
   const printableRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [confirmErase, setConfirmErase] = useState(false);
+  const [simpleMode, setSimpleMode] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(SIMPLE_MODE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSimpleMode = useCallback(() => {
+    setSimpleMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIMPLE_MODE_STORAGE_KEY, String(next));
+      } catch {
+        /* ignore private-mode storage errors */
+      }
+      return next;
+    });
+  }, []);
 
   const handleProfilesChange = useCallback(
     (next: Profile[]) => {
@@ -185,6 +215,7 @@ export default function TrackerPage() {
                 {t('tracker.calendar.family')}
               </span>
             </button>
+            <SimpleModeToggle enabled={simpleMode} onToggle={toggleSimpleMode} />
             <button
               type="button"
               className="btn-ghost btn-sm"
@@ -232,9 +263,33 @@ export default function TrackerPage() {
       </header>
 
       {/* --- Family Tracker Workspace --------------------------------------- */}
-      <div ref={printableRef} className="print-area mt-6">
+      <div ref={printableRef} className="print-area mt-6 space-y-6">
+        {simpleMode && profiles.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {profiles.map((member) => (
+              <SimpleNextDoseCard key={member.id} profile={member} />
+            ))}
+          </div>
+        )}
         <SmartTracker profiles={profiles} setProfiles={handleProfilesChange} />
+        {profiles.length > 0 && <PrintEpiCard profile={profiles[0]} />}
       </div>
+
+      {profiles.length > 0 && (
+        <div className="no-print mt-6 space-y-6">
+          <RecordQualityPanel profiles={profiles} />
+          <PrintableWalletCard profile={profiles[0]} />
+          <DisplacementReferralCard profile={profiles[0]} />
+          <PostVaccineCareCard />
+          <OfflineTransferCard
+            profile={profiles[0]}
+            onImportProfile={(imported) => {
+              replaceAll([...profiles, imported]);
+              toast.success(t('common.actions.save'), imported.name);
+            }}
+          />
+        </div>
+      )}
 
       {profiles.length === 0 && (
         <div className="card-padded mt-6 text-center no-print">

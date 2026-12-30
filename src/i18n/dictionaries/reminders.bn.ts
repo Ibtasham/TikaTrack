@@ -57,7 +57,7 @@ export const bn: TranslationDictionary = {
   'reminders.settings.browser': 'ব্রাউজার নোটিফিকেশন',
   'reminders.settings.email': 'ইমেইল নোটিফিকেশন',
   'reminders.settings.emailHint':
-    'ইমেইল রিমাইন্ডারের জন্য সার্ভার প্রয়োজন এবং এই বিল্ডে তা উপলব্ধ নয়।',
+    'SMTP বা Resend দিয়ে রিমাইন্ডার পাঠান অথবা যেকোনো মেইল অ্যাপের জন্য ড্রাফট এক্সপোর্ট করুন — Gmail সাইন-ইন লাগবে না।',
   'reminders.item.record': 'ডোজ রেকর্ড করুন',
   'reminders.doneHint':
     'রিমাইন্ডারগুলো প্রতিটি সদস্যের সময়সূচি থেকে তৈরি হয় — ট্র্যাকারে ডোজ রেকর্ড করলে সংশ্লিষ্ট রিমাইন্ডার মুছে যায়।',
@@ -109,4 +109,52 @@ export const bn: TranslationDictionary = {
   'reminders.settings.haptics': 'হালকা ভাইব্রেশন ফিডব্যাক',
   'reminders.settings.hapticsHint':
     'সমর্থিত ডিভাইসে টিকার ডোজ রেকর্ড বা কাজ সম্পন্ন করলে সূক্ষ্ম স্পর্শকাতর সংকেত দেয়।',
+  'reminders.email.title': 'ইমেইল পাঠানো ও ডাইজেস্ট রিমাইন্ডার',
+  'reminders.email.subtitle':
+    'SMTP বা Resend দিয়ে সরাসরি টিকাদান রিমাইন্ডার ও সারসংক্ষেপ পাঠান, অথবা অফলাইন .eml ড্রাফট ডাউনলোড করুন।',
+  'reminders.email.modeResend': 'সার্ভার ইমেইল প্রস্তুত (Resend)',
+  'reminders.email.modeSmtp': 'সার্ভার ইমেইল প্রস্তুত (SMTP)',
+  'reminders.email.modeDraft': 'ড্রাফট ও মেইল অ্যাপ মোড (সার্ভারে SMTP / Resend এখনো সেট করা হয়নি)',
+  'reminders.email.modeDraftHint':
+    'আপনি এখনই ইমেইল প্রিভিউ, কপি, মেইল অ্যাপে খোলা বা .eml ড্রাফট ডাউনলোড করতে পারবেন। সরাসরি পাঠানোর জন্য সার্ভারে RESEND_API_KEY অথবা SMTP_HOST/SMTP_USER/SMTP_PASS যোগ করুন।',
+  'reminders.email.signInHint':
+    'সার্ভার থেকে সরাসরি ইমেইল পাঠাতে বা স্বয়ংক্রিয় রিমাইন্ডার চালু করতে যাচাইকৃত অ্যাকাউন্ট দিয়ে সাইন ইন করুন।',
+  'reminders.email.recipientLabel': 'প্রাপকের ইমেইল ঠিকানা',
+  'reminders.email.recipientPlaceholder': 'parent@example.com',
+  'reminders.email.invalidEmail': 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।',
+  'reminders.email.kindLabel': 'ইমেইল ধরন',
+  'reminders.email.kindDigest': 'আসন্ন ও বকেয়া ডাইজেস্ট',
+  'reminders.email.kindMember': 'সদস্যের সারসংক্ষেপ',
+  'reminders.email.kindTest': 'পরীক্ষামূলক ইমেইল',
+  'reminders.email.noteLabel': 'ব্যক্তিগত নোট (ঐচ্ছিক)',
+  'reminders.email.notePlaceholder': 'যেমন: সকালের ইপিআই সেশনে হলুদ টিকা কার্ড সাথে নিন।',
+  'reminders.email.previewToggle': 'প্রিভিউ দেখুন',
+  'reminders.email.hidePreview': 'প্রিভিউ লুকান',
+  'reminders.email.sendNow': 'ইমেইল পাঠান',
+  'reminders.email.sending': 'পাঠানো হচ্ছে…',
+  'reminders.email.openMailApp': 'মেইল অ্যাপে খুলুন',
+  'reminders.email.downloadEml': '.eml ডাউনলোড',
+  'reminders.email.copyText': 'টেক্সট কপি',
+  'reminders.email.copied': 'ইমেইলের টেক্সট কপি হয়েছে',
+  'reminders.email.emlDownloaded': 'ইমেইল ড্রাফট (.eml) ডাউনলোড হয়েছে',
+  'reminders.email.sentSuccess': '{0} ঠিকানায় ইমেইল পাঠানো হয়েছে',
+  'reminders.email.sentError': 'ইমেইল পাঠানো যায়নি',
+  'reminders.email.confirmTitle': 'এই ইমেইলটি এখন পাঠাবেন?',
+  'reminders.email.confirmBody':
+    'টিকাট্র্যাকের নির্ধারিত ইমেইল সার্ভার থেকে “{0}” বার্তাটি {1} ঠিকানায় পাঠানো হবে।',
+  'reminders.email.confirmSend': 'নিশ্চিত ও পাঠান',
+  'reminders.email.autoTitle': 'স্বয়ংক্রিয় ইমেইল রিমাইন্ডার',
+  'reminders.email.autoBody':
+    'আসন্ন টিকার তারিখের আগে স্বয়ংক্রিয়ভাবে ইমেইল ডাইজেস্ট পাঠানোর সময়সূচি সেট করুন।',
+  'reminders.email.leadDays': 'নির্ধারিত তারিখের কত দিন আগে',
+  'reminders.email.leadOption': '{0} দিন আগে',
+  'reminders.email.saveSub': 'ইমেইল সময়সূচি সংরক্ষণ',
+  'reminders.email.savingSub': 'সংরক্ষণ হচ্ছে…',
+  'reminders.email.subSaved': 'স্বয়ংক্রিয় ইমেইল সময়সূচি সংরক্ষিত হয়েছে',
+  'reminders.email.subActive': '{0} ঠিকানায় সক্রিয় ({1}টি ডোজ কিউতে আছে)',
+  'reminders.email.subRemove': 'বন্ধ করুন',
+  'reminders.email.subRemoved': 'স্বয়ংক্রিয় ইমেইল রিমাইন্ডার বন্ধ করা হয়েছে',
+  'reminders.email.lastSent': 'সর্বশেষ পাঠানো হয়েছে: {0}',
+  'reminders.email.close': 'বন্ধ করুন',
 };
+

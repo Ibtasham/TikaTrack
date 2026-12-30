@@ -591,12 +591,12 @@ export const vaccineRecords: readonly VaccineRecord[] = [
     programme: 'bd-nip-routine',
     productStatus: 'licensed-bd',
     vaccineType: verifiedClaim('general-description', 'conjugate', [
-      { sourceId: 'who-pp-pcv-2019', section: 'Schedules & minimum intervals' },
+      { sourceId: 'who-pp-pcv-2025', section: 'Schedules & minimum intervals' },
     ]),
     targetPopulation: verifiedClaim(
       'general-description',
       tx('Infants at 6, 10, and 14 weeks (3p+0 schedule)', '৬, ১০ ও ১৪ সপ্তাহ বয়সী শিশু (৩+০ সূচি)'),
-      [{ sourceId: 'who-pp-pcv-2019', section: 'Schedules & minimum intervals' }],
+      [{ sourceId: 'who-pp-pcv-2025', section: 'Schedules & minimum intervals' }],
     ),
     doses: [
       buildDose({
@@ -604,7 +604,7 @@ export const vaccineRecords: readonly VaccineRecord[] = [
         label: tx('6 Weeks', '৬ সপ্তাহ'),
         calendar: { weeks: 6 },
         legacyMilestoneKey: '6 Weeks',
-        sourceId: 'who-pp-pcv-2019',
+        sourceId: 'who-pp-pcv-2025',
         section: 'Schedules & minimum intervals',
         minimumAge: { en: '6 Weeks', bn: '৬ সপ্তাহ', calendar: { weeks: 6 } },
         route: 'Intramuscular (0.5 mL, anterolateral thigh)',
@@ -615,7 +615,7 @@ export const vaccineRecords: readonly VaccineRecord[] = [
         label: tx('10 Weeks', '১০ সপ্তাহ'),
         calendar: { weeks: 10 },
         legacyMilestoneKey: '10 Weeks',
-        sourceId: 'who-pp-pcv-2019',
+        sourceId: 'who-pp-pcv-2025',
         section: 'Schedules & minimum intervals',
         minimumAge: { en: '10 Weeks', bn: '১০ সপ্তাহ', calendar: { weeks: 10 } },
         minimumIntervalDays: { days: 28, from: 'previous-dose' },
@@ -627,7 +627,7 @@ export const vaccineRecords: readonly VaccineRecord[] = [
         label: tx('14 Weeks', '১৪ সপ্তাহ'),
         calendar: { weeks: 14 },
         legacyMilestoneKey: '14 Weeks',
-        sourceId: 'who-pp-pcv-2019',
+        sourceId: 'who-pp-pcv-2025',
         section: 'Schedules & minimum intervals',
         minimumAge: { en: '14 Weeks', bn: '১৪ সপ্তাহ', calendar: { weeks: 14 } },
         minimumIntervalDays: { days: 28, from: 'previous-dose' },
@@ -638,7 +638,7 @@ export const vaccineRecords: readonly VaccineRecord[] = [
     doseCount: verifiedClaim(
       'dosing',
       3,
-      [{ sourceId: 'who-pp-pcv-2019', section: 'Schedules & minimum intervals' }],
+      [{ sourceId: 'who-pp-pcv-2025', section: 'Schedules & minimum intervals' }],
       undefined,
       ['C-005'],
     ),
@@ -651,10 +651,10 @@ export const vaccineRecords: readonly VaccineRecord[] = [
       ),
     ],
     reviewStatus: 'requires-professional-review',
-    sourcePublished: '2019-02-22',
+    sourcePublished: '2025-09-26',
     conflicts: ['C-005'],
     reviewNote:
-      'WHO PCV Position Paper (Feb 2019) supports 3p+0 infant dosing starting at 6 weeks with >=4-week intervals. Whether Bangladesh adds a booster or adjusts catch-up cutoffs awaits October 2026 EPI review output (C-005).',
+      'Updated to WHO PCV Position Paper (Sept 2025, WER 100(39):411–437), which reaffirms 3p+0 / 2p+1 infant dosing and introduces optional 1p+1/fractional strategies solely for mature programmes with ≥80% coverage & surveillance. Bangladesh domestic booster/catch-up policy remains under C-005.',
   }),
   buildRecord({
     id: 'rec-fipv',

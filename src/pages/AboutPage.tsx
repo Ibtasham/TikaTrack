@@ -3,6 +3,9 @@ import {
   CloudOff,
   Database,
   ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  Film,
   HardDrive,
   HeartPulse,
   Info,
@@ -14,8 +17,18 @@ import {
 
 import { useI18n } from '../i18n';
 import { APP_VERSION } from '../lib/version';
+import { localiseNumber } from '../lib/format';
+import { publicAssetUrl } from '../lib/publicAsset';
 import { allVaccines } from '../data/vaccines';
 import { allVaccinationCentres } from '../data/vaccinationCentres';
+import {
+  conflicts,
+  KNOWLEDGE_BASE_VERSION,
+  OPEN_CONFLICT_COUNT,
+  RESOLVED_CONFLICT_COUNT,
+  REVIEW_DATE,
+  sourceRegistry,
+} from '../data/evidence';
 
 const OFFICIAL_RESOURCES = [
   {
@@ -29,6 +42,27 @@ const OFFICIAL_RESOURCES = [
   { label: 'WHO — Immunization', href: 'https://www.who.int/health-topics/immunization' },
   { label: 'UNICEF — Bangladesh', href: 'https://www.unicef.org/bangladesh/' },
 ];
+
+const PROJECT_RESOURCES = [
+  {
+    href: publicAssetUrl('TikaTrack-Full-Project-Analysis.pdf'),
+    icon: FileText,
+    titleKey: 'about.resources.pdfTitle',
+    metaKey: 'about.resources.pdfMeta',
+  },
+  {
+    href: publicAssetUrl('TikaTrack-Complete-Overview.docx'),
+    icon: FileSpreadsheet,
+    titleKey: 'about.resources.docxTitle',
+    metaKey: 'about.resources.docxMeta',
+  },
+  {
+    href: publicAssetUrl('tikatrack-linkedin-demo.mp4'),
+    icon: Film,
+    titleKey: 'about.resources.videoTitle',
+    metaKey: 'about.resources.videoMeta',
+  },
+] as const;
 
 interface SectionProps {
   icon: typeof Info;
@@ -134,6 +168,163 @@ export default function AboutPage() {
         />
         <Section icon={BookOpen} title={t('about.sources.title')} body={t('about.sources.body')} />
       </div>
+
+      {/* Live Evidence Governance & Open Conflicts */}
+      <section className="card-padded mt-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2
+              className={`flex items-center gap-2 text-lg font-bold text-[var(--tt-ink)] ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              <ShieldCheck
+                className="h-5 w-5 text-[var(--tt-accent)]"
+                aria-hidden="true"
+              />
+              {t('about.evidence.title')}
+            </h2>
+            <p
+              className={`mt-2 max-w-2xl text-sm leading-relaxed text-[var(--tt-ink-muted)] ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('about.evidence.body')}
+            </p>
+          </div>
+          <p className="text-xs font-medium tabular-nums text-[var(--tt-ink-muted)]">
+            {t('about.evidence.reviewedOn', REVIEW_DATE)}
+          </p>
+        </div>
+
+        <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[var(--tt-border)] bg-[var(--tt-border)] sm:grid-cols-4">
+          {[
+            { value: `v${KNOWLEDGE_BASE_VERSION}`, label: t('about.evidence.versionLabel') },
+            {
+              value: localiseNumber(sourceRegistry.length, language),
+              label: t('about.evidence.sourcesLabel'),
+            },
+            {
+              value: localiseNumber(RESOLVED_CONFLICT_COUNT, language),
+              label: t('about.evidence.resolvedLabel'),
+            },
+            {
+              value: localiseNumber(OPEN_CONFLICT_COUNT, language),
+              label: t('about.evidence.openLabel'),
+            },
+          ].map(({ value, label }) => (
+            <div key={label} className="bg-[var(--tt-card)] p-3.5">
+              <dt
+                className={`text-[11px] font-semibold tracking-wider text-[var(--tt-ink-muted)] uppercase ${
+                  isBangla ? 'font-bangla' : ''
+                }`}
+              >
+                {label}
+              </dt>
+              <dd className="mt-1 text-xl font-bold tabular-nums text-[var(--tt-accent)]">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {OPEN_CONFLICT_COUNT > 0 && (
+          <div className="mt-5 border-t border-[var(--tt-border)] pt-4">
+            <h3
+              className={`text-xs font-semibold tracking-wider text-[var(--tt-ink-muted)] uppercase ${
+                isBangla ? 'font-bangla' : ''
+              }`}
+            >
+              {t('about.evidence.openHeading')}
+            </h3>
+            <ul className="mt-2.5 divide-y divide-[var(--tt-border)]">
+              {conflicts
+                .filter((entry) => entry.status === 'unresolved')
+                .map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-start gap-3 py-2.5 text-sm first:pt-1 last:pb-0"
+                  >
+                    <span className="mt-0.5 shrink-0 font-mono text-xs font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                      {entry.id}
+                    </span>
+                    <span
+                      className={`leading-relaxed text-[var(--tt-ink)] ${
+                        isBangla ? 'font-bangla' : ''
+                      }`}
+                    >
+                      {entry.title[language]}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {/* Downloadable Project Documentation & Demo */}
+      <section className="card-padded mt-5">
+        <h2
+          className={`flex items-center gap-2 text-lg font-bold text-[var(--tt-ink)] ${
+            isBangla ? 'font-bangla' : ''
+          }`}
+        >
+          <FileText className="h-5 w-5 text-[var(--tt-accent)]" aria-hidden="true" />
+          {t('about.resources.title')}
+        </h2>
+        <p
+          className={`mt-2 text-sm leading-relaxed text-[var(--tt-ink-muted)] ${
+            isBangla ? 'font-bangla' : ''
+          }`}
+        >
+          {t('about.resources.subtitle')}
+        </p>
+        <ul className="mt-4 divide-y divide-[var(--tt-border)] rounded-lg border border-[var(--tt-border)]">
+          {PROJECT_RESOURCES.map(({ href, icon: Icon, titleKey, metaKey }) => (
+            <li key={href}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-[var(--tt-subtle)]/60"
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--tt-accent-soft)] text-[var(--tt-accent-ink)]"
+                    aria-hidden="true"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate text-sm font-semibold text-[var(--tt-ink)] group-hover:text-[var(--tt-accent)] ${
+                        isBangla ? 'font-bangla' : ''
+                      }`}
+                    >
+                      {t(titleKey)}
+                    </p>
+                    <p
+                      className={`truncate text-xs text-[var(--tt-ink-muted)] ${
+                        isBangla ? 'font-bangla' : ''
+                      }`}
+                    >
+                      {t(metaKey)}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--tt-accent)] ${
+                    isBangla ? 'font-bangla' : ''
+                  }`}
+                >
+                  {t('about.resources.openAction')}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="card-padded mt-5">
         <h2

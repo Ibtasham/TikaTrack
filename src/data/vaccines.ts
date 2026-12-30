@@ -112,7 +112,7 @@ export const vaccines: Vaccine[] = [
     id: 'pcv',
     name: { en: 'PCV', bn: 'পিসিভি' },
     fullName: { en: 'Pneumococcal Conjugate Vaccine', bn: 'নিউমোকক্কাল কনজুগেট ভ্যাকসিন' },
-    disease: { en: 'Pneumococcal diseases including pneumonia, meningitis, and bacteraemia', bn: 'নিউমোকক্কাল রোগ termasuk নিউমোনিয়া, মেনিনজাইটিস এবং ব্যাকটেরেমিয়া' },
+    disease: { en: 'Pneumococcal diseases including pneumonia, meningitis, and bacteraemia', bn: 'নিউমোকক্কাল রোগ (নিউমোনিয়া, মেনিনজাইটিস এবং ব্যাকটেরেমিয়াসহ)' },
     schedule: { en: '6, 10, 14 weeks (3 doses)', bn: '৬, ১০, ১৪ সপ্তাহ (৩ ডোজ)' },
     ageGroup: 'infant',
     category: 'routine',

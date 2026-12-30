@@ -14,6 +14,9 @@ import {
   WifiOff,
 } from 'lucide-react';
 
+import { InteroperabilityExportPanel } from '../components/partner/InteroperabilityExportPanel';
+import { PrivacyAuditLogPanel } from '../components/PrivacyAuditLogPanel';
+import { StorageHealthPanel } from '../components/StorageHealthPanel';
 import { ThemeAppearanceCard } from '../components/ThemePicker';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,6 +26,7 @@ import { useI18n } from '../i18n';
 import { downloadJSON } from '../lib/exporters';
 import { todayISO } from '../lib/format';
 import { buildExport } from '../lib/profileStore';
+import { appendPrivacyAuditEvent } from '../lib/privacyAuditLog';
 import { getSupabaseProjectLabel } from '../lib/supabase';
 import { clearAllTikaTrackData, estimateStorageUsage } from '../lib/storage';
 import { assessPasswordStrength, type PasswordStrength } from '../lib/localAuth';
@@ -99,6 +103,7 @@ export default function PrivacyPage() {
   const handleExport = () => {
     const stamp = todayISO();
     downloadJSON(`tikatrack-backup-${stamp}.json`, buildExport(profiles));
+    appendPrivacyAuditEvent('backup_exported', `JSON backup exported (${profiles.length} profile(s))`, profiles.length);
     toast.success(t('privacy.export'), t('common.actions.download'));
   };
 
@@ -472,6 +477,27 @@ export default function PrivacyPage() {
             : t('auth.cloudNotConfigured')}
         </p>
       </section>
+
+      {/* --- Storage Health & SHA-256 Verified Backups ---------------------- */}
+      <StorageHealthPanel
+        profiles={profiles}
+        onImportVerifiedJson={(payloadJson) => {
+          const result = importJSON(payloadJson);
+          if (result.ok) {
+            toast.success(t('tracker.import.merged', result.added, result.added + result.merged));
+          } else {
+            toast.error(t('tracker.import.invalid'), result.reason);
+          }
+        }}
+      />
+
+      {/* --- Standards Interoperability (HL7 FHIR R4 & DHIS2) --------------- */}
+      <div className="mt-5">
+        <InteroperabilityExportPanel profiles={profiles} />
+      </div>
+
+      {/* --- Device-Local Privacy & Export Audit Log ------------------------ */}
+      <PrivacyAuditLogPanel />
 
       {/* --- Offline copy -------------------------------------------------- */}
       <section className="card-padded mt-5">

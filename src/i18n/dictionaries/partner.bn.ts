@@ -1,0 +1,45 @@
+import type { TranslationDictionary } from '../types';
+
+export const bn: TranslationDictionary = {
+  'partner.eyebrow': 'ক্লিনিক ও এনজিও পার্টনার কর্মক্ষেত্র',
+  'partner.title': 'পার্টনার ধারাবাহিকতা ও যাচাইকরণ পোর্টাল',
+  'partner.subtitle':
+    'ক্লিনিক, টিকাদান কেন্দ্র ও এনজিও পার্টনারদের জন্য প্রতিস্বাক্ষরিত ডোজ সনদ তৈরি, দ্বিভাষিক নিবন্ধন পোস্টার প্রিন্ট এবং ব্যক্তিগত তথ্যমুক্ত দাতা প্রতিবেদন রপ্তানির প্রোটোটাইপ কর্মক্ষেত্র।',
+  'partner.prototypeNotice':
+    'প্রদর্শনের জন্য এখানে ব্রাউজার-স্থানীয় প্রোটোটাইপ কী ব্যবহৃত হচ্ছে। প্রাতিষ্ঠানিক বা জাতীয় স্বীকৃতির জন্য সার্ভার-সাইড কী সংরক্ষণ ও অনুমোদিত শাসনব্যবস্থা প্রয়োজন।',
+  'partner.org.heading': 'প্রতিষ্ঠান ও ইস্যুয়ার কী',
+  'partner.org.nameLabel': 'প্রতিষ্ঠান / ক্লিনিকের নাম',
+  'partner.org.idLabel': 'ইস্যুয়ার আইডি',
+  'partner.org.roleLabel': 'সক্রিয় ভূমিকা',
+  'partner.org.role.org_admin': 'প্রতিষ্ঠান প্রশাসক',
+  'partner.org.role.clinician': 'চিকিৎসক / নার্স',
+  'partner.org.role.chw': 'কমিউনিটি স্বাস্থ্যকর্মী',
+  'partner.org.role.viewer': 'দাতা / দর্শক',
+  'partner.org.generateKey': 'ইস্যুয়ার কী তৈরি করুন (ECDSA P-256)',
+  'partner.org.keyReady': 'স্বাক্ষরের জন্য সক্রিয় কী প্রস্তুত',
+  'partner.org.keyMissing': 'এখনো কোনো ইস্যুয়ার কী তৈরি হয়নি',
+  'partner.attest.heading': 'ডোজ যাচাই ও প্রতিস্বাক্ষর',
+  'partner.attest.openBtn': 'ডোজ প্রতিস্বাক্ষর করুন',
+  'partner.attest.childLabel': 'সংরক্ষিত প্রোফাইল',
+  'partner.attest.vaccineLabel': 'টিকার আইডি',
+  'partner.attest.doseNumberLabel': 'ডোজ নম্বর',
+  'partner.attest.dateLabel': 'টিকা প্রদানের তারিখ',
+  'partner.attest.batchLabel': 'ব্যাচ / লট (ঐচ্ছিক)',
+  'partner.attest.signerLabel': 'চিকিৎসক / নার্সের পরিচয়',
+  'partner.attest.signBtn': 'স্বাক্ষর করুন',
+  'partner.attest.revokeBtn': 'বাতিল করুন',
+  'partner.attest.revoked': 'বাতিলকৃত',
+  'partner.attest.valid': 'স্বাক্ষর বৈধ',
+  'partner.attest.invalid': 'স্বাক্ষর অবৈধ',
+  'partner.attest.empty': 'এখনো কোনো ইস্যুয়ার-স্বাক্ষরিত ডোজ নথিভুক্ত হয়নি।',
+  'partner.attest.noPermission': 'বর্তমান ভূমিকায় ডোজ প্রতিস্বাক্ষর করা যাবে না।',
+  'partner.poster.heading': 'প্রিন্টযোগ্য ক্লিনিক নিবন্ধন পোস্টার',
+  'partner.poster.subtitle':
+    'টিকাদান ডেস্কে রাখুন যাতে অভিভাবকরা স্ক্যান করে অফলাইন দ্বিভাষিক সূচি খুলতে পারেন।',
+  'partner.poster.printBtn': 'পোস্টার প্রিন্ট করুন',
+  'partner.poster.cohortLabel': 'কোহর্ট ট্যাগ (ঐচ্ছিক)',
+  'partner.export.heading': 'ব্যক্তিগত তথ্যমুক্ত কোহর্ট রপ্তানি',
+  'partner.export.subtitle':
+    'কেবল বয়সের সীমা, ডোজ সংখ্যা, যাচাইকৃত ডোজ সংখ্যা ও ফলো-আপ অবস্থা রপ্তানি করে। নাম, ফোন ও সঠিক জন্মতারিখ বাদ দেওয়া হয়।',
+  'partner.export.button': 'বেনামী CSV ডাউনলোড করুন',
+};

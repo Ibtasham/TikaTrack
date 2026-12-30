@@ -27,7 +27,7 @@ import { usePersistentState } from '../hooks';
 import { useI18n } from '../i18n';
 import { getVaccineClinicalProfile } from '../data/vaccineClinicalDetails';
 import { allVaccines, vaccineColors } from '../data/vaccines';
-import { evidenceForLegacy, KNOWLEDGE_BASE_VERSION } from '../data/evidence';
+import { evidenceForLegacy, isSourceExpired, KNOWLEDGE_BASE_VERSION } from '../data/evidence';
 import { KNOWLEDGE_SCHEMA_VERSION } from '../data/evidence/types';
 import { milestoneDoseCount, toDoseHistory } from '../lib/doseLedger';
 import { formatDate, localiseNumber } from '../lib/format';
@@ -599,6 +599,27 @@ export default function VaccineDetailPage() {
             </p>
           )}
 
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-300">
+            <span className={`font-semibold ${evidence.programme === 'bd-nip-routine' ? 'text-emerald-700 dark:text-emerald-400' : 'text-neutral-600 dark:text-neutral-300'} ${isBangla ? 'font-bangla' : ''}`}>
+              {evidence.programme === 'bd-nip-routine'
+                ? t('vaccines.evidence.routineBadge')
+                : t('vaccines.evidence.nonRoutineBadge')}
+            </span>
+            <Link
+              to={`/evidence?q=${encodeURIComponent(vaccine.id)}`}
+              className={`link inline-flex items-center gap-1 font-medium ${isBangla ? 'font-bangla' : ''}`}
+            >
+              {t('vaccines.evidence.openTransparency')}
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <p
+            className={`mt-2 text-xs text-neutral-500 dark:text-neutral-400 ${isBangla ? 'font-bangla' : ''}`}
+          >
+            {t('vaccines.evidence.educationalNotice')}
+          </p>
+
           <h3
             className={`mt-5 text-sm font-semibold text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
           >
@@ -612,36 +633,46 @@ export default function VaccineDetailPage() {
             </p>
           ) : (
             <ul className="mt-2 space-y-2">
-              {evidence.sources.map((source) => (
-                <li
-                  key={source.id}
-                  className="rounded-xl border border-neutral-200 p-3 dark:border-neutral-700"
-                >
-                  <p
-                    className={`text-sm font-medium text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
+              {evidence.sources.map((source) => {
+                const expired = isSourceExpired(source.publicationDate);
+                return (
+                  <li
+                    key={source.id}
+                    className="rounded-xl border border-neutral-200 p-3 dark:border-neutral-700"
                   >
-                    {source.title}
-                  </p>
-                  <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                    {source.publisher}
-                    {source.publicationDate
-                      ? ` · ${t('vaccines.evidence.published')} ${formatDate(source.publicationDate, language)}`
-                      : ''}
-                    {` · ${t('vaccines.evidence.accessed')} ${formatDate(source.accessedDate, language)}`}
-                  </p>
-                  {source.url && (
-                    <a
-                      className="link mt-1 inline-flex items-center gap-1.5 text-xs break-all"
-                      href={source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <p
+                      className={`text-sm font-medium text-neutral-900 dark:text-white ${isBangla ? 'font-bangla' : ''}`}
                     >
-                      {source.url}
-                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    </a>
-                  )}
-                </li>
-              ))}
+                      {source.title}
+                    </p>
+                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                      {source.publisher}
+                      {` · ${t('vaccines.evidence.sourceType')}: ${source.sufficiency}`}
+                      {` · ${t('vaccines.evidence.reviewStateLabel')}: ${source.reviewStatus}`}
+                      {source.publicationDate
+                        ? ` · ${t('vaccines.evidence.published')} ${formatDate(source.publicationDate, language)}`
+                        : ''}
+                      {` · ${t('vaccines.evidence.accessed')} ${formatDate(source.accessedDate, language)}`}
+                    </p>
+                    {expired && (
+                      <p className={`mt-1 text-xs font-medium text-amber-700 dark:text-amber-400 ${isBangla ? 'font-bangla' : ''}`}>
+                        {t('vaccines.evidence.sourceExpired')}
+                      </p>
+                    )}
+                    {source.url && (
+                      <a
+                        className="link mt-1 inline-flex items-center gap-1.5 text-xs break-all"
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {source.url}
+                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
 

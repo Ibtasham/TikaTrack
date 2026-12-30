@@ -16,6 +16,10 @@ import {
   X,
 } from 'lucide-react';
 
+import { DirectReminderShareCard } from '../components/DirectReminderShareCard';
+import { EmailReminderPanel } from '../components/EmailReminderPanel';
+import { MythEvidenceCards } from '../components/MythEvidenceCards';
+import { VoiceIvrStudioCard } from '../components/VoiceIvrStudioCard';
 import { useOptionalAuth } from '../contexts/AuthContext';
 import { useLocalNotifications } from '../hooks';
 import { useProfiles } from '../contexts/ProfilesContext';
@@ -537,6 +541,14 @@ export default function RemindersPage() {
             </div>
           )}
         </div>
+
+        <p
+          className={`mt-4 max-w-3xl text-xs leading-relaxed text-[var(--tt-ink-muted)] ${isBangla ? 'font-bangla' : ''}`}
+        >
+          {isBangla
+            ? 'কেন অনুমতি চাওয়া হয়: টিকার তারিখের আগে এই ফোনে সতর্কবার্তা দেখানোর জন্য। অনুমতি না দিলেও ক্যালেন্ডার (.ics), প্রিন্ট করা তালিকা ও /outreach-এ স্বাস্থ্যকর্মীর সহায়তা ব্যবহার করতে পারবেন। ব্রাউজার নোটিফিকেশন SMS বা ভয়েস কলের বিকল্প নয়।'
+            : 'Why permission is requested: to show upcoming vaccine alerts on this device. If you decline, you can still use calendar exports (.ics), printable schedules, and community worker support in /outreach. Browser notifications are not SMS or voice-call delivery.'}
+        </p>
       </header>
 
       {/* --- Stats (unified hairline strip) ------------------------------ */}
@@ -1129,12 +1141,15 @@ export default function RemindersPage() {
               </span>
             </label>
 
-            <label className="mt-3 flex items-start gap-3 opacity-70">
+            <label className="mt-3 flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
-                className="mt-1 h-4 w-4"
-                disabled
+                className="mt-1 h-4 w-4 accent-emerald-600"
+                disabled={!draft.enabled}
                 checked={draft.emailNotifications}
+                onChange={(event) =>
+                  setDraft({ ...draft, emailNotifications: event.target.checked })
+                }
               />
               <span className={isBangla ? 'font-bangla' : undefined}>
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900 dark:text-white">
@@ -1157,6 +1172,30 @@ export default function RemindersPage() {
               {t('common.actions.save')}
             </button>
           </section>
+
+          {/* Zero-cost direct SMS / WhatsApp reminder share builder */}
+          <div className="mt-5">
+            <DirectReminderShareCard profiles={profiles} />
+          </div>
+
+          {/* Low-literacy audio preview & telecom-ready IVR script studio */}
+          <div className="mt-5">
+            <VoiceIvrStudioCard profiles={profiles} />
+          </div>
+
+          {/* Email sending, digest composer, .eml draft export, & scheduled digests */}
+          <div className="mt-5">
+            <EmailReminderPanel
+              profiles={profiles}
+              firebaseUser={firebaseUser}
+              defaultEmail={auth?.user?.email ?? ''}
+            />
+          </div>
+
+          {/* Bilingual Myth-vs-Guidance caregiver confidence cards */}
+          <div className="mt-5">
+            <MythEvidenceCards />
+          </div>
 
           {/* How it works */}
           <section className="card-padded mt-5">

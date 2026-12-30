@@ -778,10 +778,18 @@ export function renderReportMarkdown(report: EvidenceReport): string {
   lines.push('');
   lines.push('## 6. Awaiting professional review');
   lines.push('');
-  lines.push(`${report.sections.awaitingProfessionalReview.length} items:`);
+  const awaitingOnlyCount = report.sections.awaitingProfessionalReview.filter(
+    (finding) => finding.code === 'AWAITING_PROFESSIONAL_REVIEW',
+  ).length;
+  const unresolvedConflictCount = report.sections.awaitingProfessionalReview.filter(
+    (finding) => finding.code === 'CONFLICT_UNRESOLVED',
+  ).length;
+  lines.push(
+    `${report.sections.awaitingProfessionalReview.length} items (${awaitingOnlyCount} awaiting professional review + ${unresolvedConflictCount} unresolved conflict entries):`,
+  );
   lines.push('');
   for (const finding of report.sections.awaitingProfessionalReview) {
-    lines.push(`- **${finding.entityId}** — ${finding.message}`);
+    lines.push(`- **${finding.entityId}** [\`${finding.code}\`] — ${finding.message}`);
   }
   lines.push('');
   lines.push('## 7. Source register');

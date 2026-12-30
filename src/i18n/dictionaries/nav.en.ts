@@ -23,5 +23,10 @@ export const en: TranslationDictionary = {
   'nav.privacy': 'Privacy & data',
   'nav.coldChain': '3D Cold-Chain Lab',
   'nav.readiness': 'Readiness Advisor',
+  'nav.impact': 'Impact Hub',
+  'nav.outreach': 'Outreach',
+  'nav.partner': 'Partner Portal',
+  'nav.evidence': 'Evidence',
+  'nav.showcase': 'Showcase',
   'nav.quickSearch': 'Quick Search',
 };

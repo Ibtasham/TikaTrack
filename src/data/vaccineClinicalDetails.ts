@@ -186,8 +186,8 @@ const coreVaccineClinicalProfiles: Record<string, VaccineClinicalProfile> = {
       bn: '+২°সে থেকে +৮°সে; ফ্রিজ করবেন না; আলো থেকে দূরে রাখুন',
     },
     dosingProtocol: {
-      en: 'Bangladesh EPI (effective 2026): Single dose at 15 months alongside MR-2 (different limb). Catch-up campaign covers children aged 9 months–15 years. No routine booster currently required by WHO.',
-      bn: 'বাংলাদেশ ইপিআই: ১৫ মাস বয়সে MR-2 টিকার সাথে (ভিন্ন স্থানে) একক ডোজ; ক্যাম্পেইনে ৯ মাস–১৫ বছর পর্যন্ত। বর্তমানে বুস্টারের প্রয়োজন নেই।',
+      en: 'TCV (pending official DGHS circular verification, C-006): Secondary news reports describe a single dose at 15 months alongside MR-2 (different limb) and campaign coverage for 9 months–15 years. Confirm current local routine eligibility with an EPI centre.',
+      bn: 'টিসিভি (অফিসিয়াল ডিজিএইচএস সার্কুলার যাচাইয়ের অপেক্ষায়, C-006): সংবাদমাধ্যমের তথ্যমতে ১৫ মাস বয়সে MR-2 টিকার সাথে (ভিন্ন স্থানে) একক ডোজ এবং ক্যাম্পেইনে ৯ মাস–১৫ বছর বয়সীদের জন্য উল্লেখ রয়েছে। স্থানীয় ইপিআই কেন্দ্র থেকে বর্তমান নিয়মিত প্রাপ্যতা নিশ্চিত করুন।',
     },
     immunityProfile: {
       en: '80–85% efficacy against blood-culture-confirmed Salmonella Typhi (including multidrug-resistant & XDR typhoid), maintaining strong immunity for ≥5 years.',

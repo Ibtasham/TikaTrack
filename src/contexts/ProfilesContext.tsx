@@ -55,6 +55,13 @@ import {
   subscribeFirestoreProfiles,
   syncSessionWithCloudSql,
 } from '../services/cloudSync';
+import {
+  aggregateSyncStatus,
+  INITIAL_ADAPTER_STATUS,
+  isUnavailableCloudSqlError,
+  type AggregateSyncStatus,
+  type SyncAdapterStatus,
+} from '../services/syncCapabilities';
 import { syncWebPushSchedule } from '../lib/pushClient';
 import {
   readCachedProfilesFromServiceWorker,
@@ -62,7 +69,7 @@ import {
   syncScheduleToServiceWorker,
 } from '../lib/offlineCache';
 
-export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
+export type SyncStatus = AggregateSyncStatus;
 
 const DELETED_TOMBSTONES_KEY = `${STORAGE_PREFIX}deleted-profiles`;
 
@@ -83,6 +90,7 @@ interface ProfilesContextValue {
   /** `false` when localStorage is unavailable (private mode) — data is in-memory only. */
   persistent: boolean;
   syncStatus: SyncStatus;
+  adapterStatus: SyncAdapterStatus;
   lastSyncedAt: string | null;
   storageWarning: string | null;
   syncNow: () => Promise<void>;
@@ -133,8 +141,10 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [ready, setReady] = useState(false);
   const [persistent, setPersistent] = useState(true);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [adapterStatus, setAdapterStatus] = useState<SyncAdapterStatus>(INITIAL_ADAPTER_STATUS);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const syncStatus = useMemo(() => aggregateSyncStatus(adapterStatus), [adapterStatus]);
+  const cloudSqlUnavailableRef = useRef(false);
 
   const profilesRef = useRef<Profile[]>(profiles);
   profilesRef.current = profiles;
@@ -230,46 +240,90 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return;
     }
-    setSyncStatus('syncing');
+    setAdapterStatus({
+      firestore: 'syncing',
+      cloudSql: cloudSqlUnavailableRef.current ? 'unavailable' : 'syncing',
+    });
     try {
       const tombstones = tombstonesRef.current;
-      const [sqlRes, fsProfiles] = await Promise.all([
-        syncSessionWithCloudSql(firebaseUser, profilesRef.current, tombstones),
-        fetchFirestoreProfiles(firebaseUser.uid).catch(() => [] as Profile[]),
+      const [sqlSettled, fsSettled] = await Promise.allSettled([
+        cloudSqlUnavailableRef.current
+          ? Promise.reject(new Error('Cloud SQL unavailable (503)'))
+          : syncSessionWithCloudSql(firebaseUser, profilesRef.current, tombstones),
+        fetchFirestoreProfiles(firebaseUser.uid),
       ]);
 
+      const nextStatus: SyncAdapterStatus = {
+        firestore: fsSettled.status === 'fulfilled' ? 'synced' : 'error',
+        cloudSql:
+          sqlSettled.status === 'fulfilled'
+            ? 'synced'
+            : isUnavailableCloudSqlError(sqlSettled.reason)
+              ? 'unavailable'
+              : 'error',
+      };
+      if (nextStatus.cloudSql === 'unavailable') {
+        cloudSqlUnavailableRef.current = true;
+      }
+
+      const sqlProfiles = sqlSettled.status === 'fulfilled' ? sqlSettled.value.profiles : [];
+      const fsProfiles = fsSettled.status === 'fulfilled' ? fsSettled.value : [];
+
+      if (sqlSettled.status === 'rejected' && fsSettled.status === 'rejected') {
+        setAdapterStatus(nextStatus);
+        return;
+      }
+
       // Delete tombstoned docs remotely if still lingering in Firestore
-      if (tombstones.length > 0 && fsProfiles.length > 0) {
+      if (fsSettled.status === 'fulfilled' && tombstones.length > 0 && fsProfiles.length > 0) {
         const fsIds = new Set(fsProfiles.map((p) => p.id));
-        await Promise.all(
+        await Promise.allSettled(
           tombstones
             .filter((id) => fsIds.has(id))
-            .map((id) => deleteProfileFromFirestore(firebaseUser.uid, id).catch(() => undefined)),
+            .map((id) => deleteProfileFromFirestore(firebaseUser.uid, id)),
         );
       }
 
-      const combined = mergeCloudAndLocalProfiles(sqlRes.profiles, fsProfiles, tombstones);
+      const combined = mergeCloudAndLocalProfiles(
+        sqlSettled.status === 'fulfilled' ? sqlProfiles : profilesRef.current,
+        fsProfiles,
+        tombstones,
+      );
       knownCloudIdsRef.current = new Set(combined.map((p) => p.id));
       suppressPushRef.current = true;
       profilesRef.current = combined;
       setProfiles(combined);
-      await Promise.all([
-        pushProfilesToCloudSql(firebaseUser, combined),
-        pushProfilesToFirestore(firebaseUser.uid, combined),
+
+      const [sqlPush, fsPush] = await Promise.allSettled([
+        nextStatus.cloudSql === 'synced'
+          ? pushProfilesToCloudSql(firebaseUser, combined)
+          : Promise.resolve(),
+        fsSettled.status === 'fulfilled'
+          ? pushProfilesToFirestore(firebaseUser.uid, combined)
+          : Promise.resolve(),
       ]);
 
-      // Clear tombstones that are confirmed absent from both remote sources
-      const sqlIds = new Set(sqlRes.profiles.map((p) => p.id));
+      if (nextStatus.cloudSql === 'synced' && sqlPush.status === 'rejected') {
+        nextStatus.cloudSql = isUnavailableCloudSqlError(sqlPush.reason) ? 'unavailable' : 'error';
+      }
+      if (fsSettled.status === 'fulfilled' && fsPush.status === 'rejected') {
+        nextStatus.firestore = 'error';
+      }
+
+      // Clear tombstones that are confirmed absent from all reachable remote sources
+      const sqlIds = new Set(sqlProfiles.map((p) => p.id));
       const fsIdsAfter = new Set(fsProfiles.map((p) => p.id));
       const remainingTombstones = tombstones.filter((id) => sqlIds.has(id) || fsIdsAfter.has(id));
       tombstonesRef.current = remainingTombstones;
       saveTombstones(remainingTombstones);
 
-      setLastSyncedAt(new Date().toISOString());
-      setSyncStatus('synced');
+      if (nextStatus.firestore === 'synced' || nextStatus.cloudSql === 'synced') {
+        setLastSyncedAt(new Date().toISOString());
+      }
+      setAdapterStatus(nextStatus);
     } catch (error) {
       console.error('Cloud sync failed:', error);
-      setSyncStatus('error');
+      setAdapterStatus({ firestore: 'error', cloudSql: cloudSqlUnavailableRef.current ? 'unavailable' : 'error' });
     } finally {
       window.setTimeout(() => {
         suppressPushRef.current = false;
@@ -282,7 +336,8 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
     if (!ready || !firebaseUser || import.meta.env.MODE === 'test') {
       if (!firebaseUser) {
         knownCloudIdsRef.current = new Set();
-        setSyncStatus('idle');
+        cloudSqlUnavailableRef.current = false;
+        setAdapterStatus(INITIAL_ADAPTER_STATUS);
       }
       return;
     }
@@ -346,18 +401,34 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(pushTimerRef.current);
     }
     pushTimerRef.current = window.setTimeout(() => {
-      setSyncStatus('syncing');
-      void Promise.all([
-        pushProfilesToCloudSql(firebaseUser, profiles),
+      setAdapterStatus({
+        firestore: 'syncing',
+        cloudSql: cloudSqlUnavailableRef.current ? 'unavailable' : 'syncing',
+      });
+      void Promise.allSettled([
+        cloudSqlUnavailableRef.current
+          ? Promise.reject(new Error('Cloud SQL unavailable (503)'))
+          : pushProfilesToCloudSql(firebaseUser, profiles),
         pushProfilesToFirestore(firebaseUser.uid, profiles),
-      ])
-        .then(() => {
+      ]).then(([sqlRes, fsRes]) => {
+        const nextCloudSql =
+          sqlRes.status === 'fulfilled'
+            ? 'synced'
+            : isUnavailableCloudSqlError(sqlRes.reason)
+              ? 'unavailable'
+              : 'error';
+        if (nextCloudSql === 'unavailable') {
+          cloudSqlUnavailableRef.current = true;
+        }
+        const nextFirestore = fsRes.status === 'fulfilled' ? 'synced' : 'error';
+        if (nextFirestore === 'synced' || nextCloudSql === 'synced') {
           setLastSyncedAt(new Date().toISOString());
-          setSyncStatus('synced');
-        })
-        .catch(() => {
-          setSyncStatus('error');
+        }
+        setAdapterStatus({
+          firestore: nextFirestore,
+          cloudSql: nextCloudSql,
         });
+      });
     }, 650);
 
     return () => {
@@ -414,12 +485,12 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       profilesRef.current = next;
       setProfiles(next);
       if (firebaseUser && import.meta.env.MODE !== 'test') {
-        void Promise.all([
-          deleteProfileFromCloudSql(firebaseUser, id),
+        void Promise.allSettled([
+          cloudSqlUnavailableRef.current
+            ? Promise.resolve()
+            : deleteProfileFromCloudSql(firebaseUser, id),
           deleteProfileFromFirestore(firebaseUser.uid, id),
-        ]).catch(() => {
-          /* non-fatal background deletion */
-        });
+        ]);
       }
     },
     [firebaseUser],
@@ -556,6 +627,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       ready,
       persistent,
       syncStatus,
+      adapterStatus,
       lastSyncedAt,
       storageWarning,
       syncNow,
@@ -583,6 +655,7 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       ready,
       persistent,
       syncStatus,
+      adapterStatus,
       lastSyncedAt,
       storageWarning,
       syncNow,

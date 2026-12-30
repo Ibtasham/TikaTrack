@@ -102,6 +102,11 @@ vendor chunks.
 | `/reminders`    | RemindersPage     | derived reminders (lazy)          |
 | `/compare`      | ComparePage       | side-by-side vaccines (lazy)      |
 | `/passport`     | PassportPage      | QR certificate + verifier (lazy)  |
+| `/impact`       | ImpactPage        | anonymized pilot/local metrics + scenario calculator |
+| `/outreach`     | OutreachPage      | offline-first CHW missed-dose follow-up queue (lazy) |
+| `/partner`      | PartnerDashboardPage | clinic/NGO workflows, issuer signing & anonymized exports (lazy) |
+| `/evidence`     | EvidencePage      | clinical claim registry & conflict audit viewer (lazy) |
+| `/showcase`     | ShowcasePage      | Hult Prize showcase mode & live demo hub (lazy) |
 | `/auth`         | AuthPage          | optional account / family sharing |
 | `/privacy`      | PrivacyPage       | data controls, export/erase       |
 | `/about`        | AboutPage         | mission, sources, disclaimer      |
@@ -158,6 +163,14 @@ All keys are `tikatrack.`-prefixed (`lib/storage`), which also powers the
 | `botContext`           | Record-derived facts for the assistant, in the UI's language/numerals |
 | `serviceWorker`        | Registration, update flow, cache clearing, storage estimate           |
 | `onboarding`           | First-run tour: whether to show it, dismissal, step clamping          |
+| `centreProvenance`     | Conservative centre verification audit classification                 |
+| `outreachQueue`        | Offline-first CHW missed-dose queue, consent checks & idempotent merge |
+| `reminderPreferences`  | Channel opt-in preferences, BD/E.164 validation & quiet hours         |
+| `notificationProvider` | Privacy-safe reminder dispatch with honest `unconfigured` status      |
+| `impactMetrics`        | Zero-state & k-anonymity (`n >= 5`) continuity summary aggregation    |
+| `issuerSigning`        | ECDSA P-256 clinic/NGO dose attestations & partner RBAC checks        |
+| `cohortExport`         | PII-redacted CSV builder (age bands & counts only)                    |
+| `publicAsset`          | `BASE_URL`-safe public document/media URL helper                      |
 | `version`              | `APP_VERSION` read from `package.json` (never drifts)                 |
 
 `src/data/evidence/` is the knowledge base alongside the pure core, including structured vaccine records, registered sources, conflict disclosures, and a bridge indexing all catalog entries. Every clinical claim carries its source and review status (`src/data/evidence/bridge.ts`).

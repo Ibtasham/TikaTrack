@@ -23,5 +23,10 @@ export const bn: TranslationDictionary = {
   'nav.privacy': 'গোপনীয়তা ও তথ্য',
   'nav.coldChain': '৩ডি কোল্ড-চেইন ল্যাব',
   'nav.readiness': 'প্রস্তুতি পরামর্শক',
+  'nav.impact': 'ইমপ্যাক্ট হাব',
+  'nav.outreach': 'ফলো-আপ',
+  'nav.partner': 'পার্টনার পোর্টাল',
+  'nav.evidence': 'প্রমাণ ও সূত্র',
+  'nav.showcase': 'শোকেস',
   'nav.quickSearch': 'দ্রুত খুঁজুন',
 };

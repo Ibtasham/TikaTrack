@@ -28,6 +28,13 @@ import { useDebouncedValue, useSpeechRecognition, type VoiceRecognitionErrorCode
 import { useI18n } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 import { allVaccinationCentres, type VaccinationCentre } from '../data/vaccinationCentres';
+import { getCentreProvenance, isCentreIndependentlyVerified } from '../lib/centreProvenance';
+import {
+  getShiftCounts,
+  hasEveningHours,
+  hasFridayOrWeekendHours,
+  type CentreShiftFilter,
+} from '../lib/centreHours';
 import { copyToClipboard, downloadCSV } from '../lib/exporters';
 import { formatDistanceKm, haversineDistanceKm, type Coordinates } from '../lib/geo';
 import {
@@ -141,16 +148,22 @@ const CentreCard = memo(function CentreCard({
               </>
             )}
             <span aria-hidden="true">·</span>
-            {centre.verified ? (
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                {t('centres.verified')}
-              </span>
-            ) : (
-              <span className="font-medium text-amber-700 dark:text-amber-400">
-                {t('centres.unverified')}
-              </span>
-            )}
+            {(() => {
+              const prov = getCentreProvenance(centre);
+              if (prov.independentlyVerified) {
+                return (
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    {t(prov.labelKey)}
+                  </span>
+                );
+              }
+              return (
+                <span className="font-medium text-neutral-600 dark:text-neutral-400">
+                  {t(prov.labelKey)}
+                </span>
+              );
+            })()}
           </p>
         </div>
       </div>
@@ -417,9 +430,21 @@ export default function CentresPage() {
       setQuery(qParam);
     }
   }, [searchParams]);
-  const [division, setDivision] = useState('all');
+  const [division, setDivision] = useState(() => {
+    const param = searchParams.get('division');
+    return param && param.trim() ? param.trim() : 'all';
+  });
   const [district, setDistrict] = useState('all');
+
+  useEffect(() => {
+    const divParam = searchParams.get('division');
+    if (divParam && divParam.trim()) {
+      setDivision(divParam.trim());
+      setDistrict('all');
+    }
+  }, [searchParams]);
   const [type, setType] = useState<CentreType | 'all'>('all');
+  const [shiftFilter, setShiftFilter] = useState<CentreShiftFilter>('all');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sort, setSort] = useState<SortKey>('name');
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
@@ -462,6 +487,8 @@ export default function CentresPage() {
     return counts;
   }, []);
 
+  const shiftCounts = useMemo(() => getShiftCounts(allVaccinationCentres), []);
+
   const districts = useMemo(() => {
     const pool =
       division === 'all'
@@ -477,7 +504,9 @@ export default function CentresPage() {
       if (division !== 'all' && centre.division !== division) return false;
       if (district !== 'all' && centre.district !== district) return false;
       if (type !== 'all' && centre.type !== type) return false;
-      if (verifiedOnly && !centre.verified) return false;
+      if (shiftFilter === 'evening' && !hasEveningHours(centre)) return false;
+      if (shiftFilter === 'weekend' && !hasFridayOrWeekendHours(centre)) return false;
+      if (verifiedOnly && !isCentreIndependentlyVerified(centre)) return false;
       if (!needle) return true;
       return (
         centre.name.en.toLowerCase().includes(needle) ||
@@ -515,12 +544,13 @@ export default function CentresPage() {
       }
       return collator.compare(a.centre.name[language], b.centre.name[language]);
     });
-  }, [activeOrigin, debouncedQuery, division, district, language, sort, type, verifiedOnly]);
+  }, [activeOrigin, debouncedQuery, division, district, language, shiftFilter, sort, type, verifiedOnly]);
 
   const activeFilters =
     (division !== 'all' ? 1 : 0) +
     (district !== 'all' ? 1 : 0) +
     (type !== 'all' ? 1 : 0) +
+    (shiftFilter !== 'all' ? 1 : 0) +
     (verifiedOnly ? 1 : 0) +
     (query.trim() ? 1 : 0);
 
@@ -529,6 +559,7 @@ export default function CentresPage() {
     setDivision('all');
     setDistrict('all');
     setType('all');
+    setShiftFilter('all');
     setVerifiedOnly(false);
     setSort(activeOrigin ? 'distance' : 'name');
   }, [activeOrigin]);
@@ -623,7 +654,7 @@ export default function CentresPage() {
         'District',
         'Address (EN)',
         'Phone',
-        'Verified',
+        'Verification Status',
         'Source',
       ],
       ...results.map(({ centre }) => [
@@ -634,7 +665,7 @@ export default function CentresPage() {
         centre.district,
         centre.address.en,
         centre.phone.join(' / '),
-        centre.verified ? 'yes' : 'no',
+        getCentreProvenance(centre).status,
         centre.source,
       ]),
     ];
@@ -849,6 +880,52 @@ export default function CentresPage() {
               }`}
             >
               {div} ({divisionCounts[div] ?? 0})
+            </button>
+          ))}
+        </div>
+
+        {/* Working-parent hours filter strip */}
+        <div
+          role="group"
+          aria-label={isBangla ? 'কর্মজীবী অভিভাবকদের সময় ফিল্টার' : 'Filter by opening hours'}
+          className="mt-2.5 flex flex-wrap items-center gap-1.5"
+        >
+          <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            {isBangla ? 'সময়:' : 'Hours:'}
+          </span>
+          {(
+            [
+              {
+                id: 'all' as CentreShiftFilter,
+                label: isBangla ? `সব সময় (${shiftCounts.all})` : `All hours (${shiftCounts.all})`,
+              },
+              {
+                id: 'evening' as CentreShiftFilter,
+                label: isBangla
+                  ? `সন্ধ্যা / রাত (${shiftCounts.evening})`
+                  : `Evening ≥6 PM (${shiftCounts.evening})`,
+              },
+              {
+                id: 'weekend' as CentreShiftFilter,
+                label: isBangla
+                  ? `শুক্রবার / প্রতিদিন (${shiftCounts.weekend})`
+                  : `Friday / Daily (${shiftCounts.weekend})`,
+              },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={shiftFilter === opt.id}
+              onClick={() => setShiftFilter(opt.id)}
+              className={`chip cursor-pointer border tabular-nums whitespace-nowrap shrink-0 ${
+                shiftFilter === opt.id
+                  ? 'border-sky-700 bg-sky-700 text-white dark:border-sky-500 dark:bg-sky-500 dark:text-neutral-950'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+              }`}
+            >
+              {opt.label}
             </button>
           ))}
         </div>

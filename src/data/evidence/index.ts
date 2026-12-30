@@ -43,6 +43,25 @@ import { KNOWLEDGE_SCHEMA_VERSION } from './types.ts';
 /** Version of the knowledge base as a whole. Bumped in `docs/DATA-CHANGELOG.md`. */
 export const KNOWLEDGE_BASE_VERSION = '3.1.0';
 
+import {
+  buildGovernedClaimCatalog,
+  GOVERNANCE_STATUSES,
+  isSourceExpired,
+  isValidHttpsDocumentUrl,
+  mapToGovernanceStatus,
+  SOURCE_EXPIRATION_YEARS,
+  summarizeGovernedClaims,
+  type GovernanceStatus,
+  type GovernedClaim,
+} from './governance.ts';
+import {
+  BANGLADESH_EPI_SCHEDULE_METADATA,
+  SCHEDULE_VERSION_HISTORY,
+  validateScheduleMetadata,
+  type ScheduleMetadataIssue,
+  type ScheduleVersionMetadata,
+} from './scheduleMetadata.ts';
+
 export {
   KNOWLEDGE_SCHEMA_VERSION,
   REVIEW_DATE,
@@ -69,16 +88,30 @@ export {
   isSufficientForProgrammeFact,
   sourceRegistry,
   sourcesBySufficiency,
+  GOVERNANCE_STATUSES,
+  SOURCE_EXPIRATION_YEARS,
+  buildGovernedClaimCatalog,
+  isSourceExpired,
+  isValidHttpsDocumentUrl,
+  mapToGovernanceStatus,
+  summarizeGovernedClaims,
+  BANGLADESH_EPI_SCHEDULE_METADATA,
+  SCHEDULE_VERSION_HISTORY,
+  validateScheduleMetadata,
 };
 
 export type {
   BridgeFlag,
   ConflictEntry,
   EvidenceRef,
+  GovernanceStatus,
+  GovernedClaim,
   LegacyBridgeEntry,
   ProductStatus,
   ProgrammeClass,
   ReviewStatus,
+  ScheduleMetadataIssue,
+  ScheduleVersionMetadata,
   SourceRecord,
   VaccineRecord,
 };

@@ -128,12 +128,21 @@ function pwaAssets(): Plugin {
       });
 
       const emitted = Object.keys(bundle).filter(
-        (name) => !name.endsWith('.map') && name !== '.nojekyll',
+        (name) =>
+          !name.endsWith('.map') &&
+          name !== '.nojekyll' &&
+          // Defer optional heavy 3D/maps chunks & large decorative images to on-demand
+          // runtime caching so rural 3G first-install stays lightweight.
+          !name.includes('three-') &&
+          !name.includes('ColdChainLabPage-') &&
+          !name.includes('maps-') &&
+          !name.endsWith('.jpg') &&
+          !name.endsWith('.png'),
       );
       const shellFiles = [
         ...new Set([
           ...emitted.map((name) => `/${name}`),
-          ...(await listPublicFiles(PUBLIC_DIR)),
+          ...(await listPublicFiles(PUBLIC_DIR)).filter((f) => !f.endsWith('.mp4') && !f.endsWith('.pdf') && !f.endsWith('.docx')),
           '/index.html',
           '/manifest.webmanifest',
           '/epi-schedule.json',
@@ -200,13 +209,22 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.includes('/src/i18n/dictionaries/')) {
+              return id.endsWith('.bn.ts') ? 'i18n-bn' : 'i18n-en';
+            }
+            if (id.includes('/src/data/vaccinationCentres')) return 'data-centres';
+            if (id.includes('/src/data/vaccineClinicalDetails')) return 'data-clinical';
+            if (id.includes('/src/data/evidence/')) return 'data-evidence';
+            if (id.includes('/src/data/vaccines')) return 'data-vaccines';
             if (!id.includes('node_modules')) return undefined;
-            if (id.includes('/three/')) return 'three';
+            if (id.includes('/three/') || id.includes('/@react-three/')) return 'three';
             if (id.includes('/recharts/') || id.includes('/d3-') || id.includes('/victory-vendor/')) {
               return 'recharts';
             }
             if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'firebase';
             if (id.includes('/@vis.gl/react-google-maps/')) return 'maps';
+            if (id.includes('/lucide-react/')) return 'icons';
+            if (id.includes('/motion/') || id.includes('/framer-motion/')) return 'motion';
             if (
               id.includes('/react/') ||
               id.includes('/react-dom/') ||

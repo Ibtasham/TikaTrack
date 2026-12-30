@@ -5,7 +5,9 @@ import { CommandPalette } from '../components/CommandPalette';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LocalNotificationAgent } from '../components/LocalNotificationAgent';
 import { MobileBottomNav } from '../components/MobileBottomNav';
+import { ScrollToTopButton } from '../components/ScrollToTopButton';
 import { WelcomeDialog } from '../components/WelcomeDialog';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useI18n } from '../i18n';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -20,10 +22,15 @@ import { ScrollToTop } from './ScrollToTop';
  */
 export function Layout() {
   const { t } = useI18n();
+  const routeAnnouncement = useDocumentTitle();
 
   return (
     <div className="flex min-h-screen flex-col bg-transparent text-[var(--tt-ink)]">
       <ScrollToTop />
+
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {routeAnnouncement}
+      </div>
 
       <a className="sr-only-focusable" href="#main-content">
         {t('common.a11y.skipToContent')}
@@ -42,6 +49,8 @@ export function Layout() {
       <Footer />
 
       <MobileBottomNav />
+
+      <ScrollToTopButton />
 
       <CommandPalette />
 

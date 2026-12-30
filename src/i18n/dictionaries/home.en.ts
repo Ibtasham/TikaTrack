@@ -15,13 +15,14 @@ export const en: TranslationDictionary = {
   'home.offline.title': 'Works offline, keeps data local',
   'home.offline.body':
     'No account needed. Profiles, doses and reminders live in your browser and never leave your device unless you turn on cloud sync. The app itself is cached too, so it opens with no connection at all.',
-  'home.hero.title': 'Every vaccine, on time, for every member of your family.',
+  'home.hero.title': 'Every child deserves to complete their vaccination journey.',
   'home.hero.subtitle':
-    'Source-backed schedules for Bangladesh, catch-up planning, dose tracking and 175 verified centres across all 64 districts — in English and বাংলা, and it all works offline.',
+    'TikaTrack connects families, community health workers and vaccination providers to improve immunization follow-up through accessible, bilingual and offline-first technology.',
   'home.hero.primary': 'Browse all-ages schedule',
   'home.hero.secondary': 'Add a family member',
   'home.hero.tertiary': 'Ask TikaBot',
   'home.hero.readiness': 'Readiness Advisor',
+  'home.hero.showcase': 'Hult Prize Showcase',
   'home.features.schedule.title': 'All-ages lifespan schedule',
   'home.features.schedule.body':
     'Full immunization from newborn to 65+ seniors: Bangladesh EPI, school boosters, HPV, pregnancy (TT/Tdap/RSV), Hajj & catch-up timing.',
@@ -161,5 +162,50 @@ export const en: TranslationDictionary = {
   'home.explorer.dobNextDue': 'Next: {0} ({1})',
   'home.explorer.dobAllDone': 'All core EPI doses complete',
   'home.explorer.saveProfile': 'Save to tracker',
+
+  // Editorial showcase & regional explorer
+  'home.story.eyebrow': 'Built for Bangladesh families',
+  'home.story.title': 'Calm, trustworthy immunization records from the very first clinic visit',
+  'home.story.body':
+    'Paper EPI cards tear, fade, and get left behind. TikaTrack brings the official schedule, catch-up checks, AEFI symptom guidance, and nearby centres into one bilingual companion that stays readable in low connectivity.',
+  'home.story.ctaPrimary': 'Explore verified centres',
+  'home.story.ctaSecondary': 'Read full methodology',
+  'home.story.imageAlt':
+    'Smiling mother holding her healthy infant inside a sunlit Bangladesh family vaccination clinic',
+  'home.story.caption': 'Routine infant immunization · DGHS EPI schedule',
+
+  'home.divisions.eyebrow': 'Nationwide directory',
+  'home.divisions.title': 'Browse verified centres by division',
+  'home.divisions.subtitle':
+    'Jump straight into government, private, NGO, and hospital clinics across all 8 divisions of Bangladesh.',
+  'home.divisions.viewAll': 'Open full map & list',
+  'home.divisions.centresCount': '{0} centres',
+
+  'home.spotlight.eyebrow': 'Featured interactive lab',
+  'home.spotlight.title': 'See why the +2°C to +8°C cold chain matters',
+  'home.spotlight.body':
+    'Explore a WHO PQS vaccine carrier in interactive 3D, watch simulated probe temperatures respond to heat excursions, and learn how to spot a valid VVM sticker before every dose.',
+  'home.spotlight.cta': 'Launch 3D Cold-Chain Lab',
+  'home.spotlight.compareCta': 'Compare vaccines side by side',
+  'home.spotlight.imageAlt':
+    'Insulated medical vaccine cold-chain carrier with emerald-capped vials and temperature probe',
+
+  // C5 Bangladesh-first family home actions, connectivity & voice guidance
+  'home.familyActions.title': 'What would you like to do today?',
+  'home.familyActions.subtitle': 'Simple, large buttons for everyday vaccination tasks — works offline.',
+  'home.familyActions.addChild': 'Add a child',
+  'home.familyActions.nextDose': 'View next vaccination',
+  'home.familyActions.recordDose': 'Record vaccination',
+  'home.familyActions.history': 'Family history',
+  'home.familyActions.findCentre': 'Find a centre',
+  'home.familyActions.chw': 'Community worker',
+  'home.familyActions.listenGuide': 'Listen to summary',
+  'home.familyActions.voiceUnavailable': 'Voice guidance is not supported in this browser.',
+  'home.connectivity.offlineAvailable': 'Available offline',
+  'home.connectivity.savedLocally': 'Saved locally on device',
+  'home.connectivity.pendingSync': '{0} waiting to synchronize',
+  'home.connectivity.syncFailed': '{0} failed to synchronize',
+  'home.connectivity.upToDate': 'Local records up to date',
+  'home.explore.note': 'Educational and diagnostic tools stay organized below so everyday tracking stays simple.',
 };
 

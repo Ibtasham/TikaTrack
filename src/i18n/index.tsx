@@ -40,8 +40,14 @@ import * as growth from './dictionaries/growth.en';
 import * as growthBn from './dictionaries/growth.bn';
 import * as home from './dictionaries/home.en';
 import * as homeBn from './dictionaries/home.bn';
+import * as impact from './dictionaries/impact.en';
+import * as impactBn from './dictionaries/impact.bn';
 import * as nav from './dictionaries/nav.en';
 import * as navBn from './dictionaries/nav.bn';
+import * as outreach from './dictionaries/outreach.en';
+import * as outreachBn from './dictionaries/outreach.bn';
+import * as partner from './dictionaries/partner.en';
+import * as partnerBn from './dictionaries/partner.bn';
 import * as passport from './dictionaries/passport.en';
 import * as passportBn from './dictionaries/passport.bn';
 import * as privacy from './dictionaries/privacy.en';
@@ -68,6 +74,10 @@ import * as notFound from './dictionaries/notFound.en';
 import * as notFoundBn from './dictionaries/notFound.bn';
 import * as onboarding from './dictionaries/onboarding.en';
 import * as onboardingBn from './dictionaries/onboarding.bn';
+import * as evidence from './dictionaries/evidence.en';
+import * as evidenceBn from './dictionaries/evidence.bn';
+import * as showcase from './dictionaries/showcase.en';
+import * as showcaseBn from './dictionaries/showcase.bn';
 
 /**
  * Merge dictionaries in order; later entries win on key collisions.
@@ -104,6 +114,11 @@ const english: TranslationDictionary = mergeAll(
   error.en,
   notFound.en,
   onboarding.en,
+  impact.en,
+  outreach.en,
+  partner.en,
+  evidence.en,
+  showcase.en,
 );
 
 const bangla: TranslationDictionary = mergeAll(
@@ -133,6 +148,11 @@ const bangla: TranslationDictionary = mergeAll(
   errorBn.bn,
   notFoundBn.bn,
   onboardingBn.bn,
+  impactBn.bn,
+  outreachBn.bn,
+  partnerBn.bn,
+  evidenceBn.bn,
+  showcaseBn.bn,
 );
 
 export const translations: TranslationTables = { en: english, bn: bangla };

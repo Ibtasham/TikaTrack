@@ -12,6 +12,14 @@ export interface VaccinationCentre {
   services: string[];
   workingHours?: { en: string; bn: string };
   verified: boolean;
+  /** Auditable provenance level; legacy entries default to directory-listed when absent. */
+  verificationStatus?: 'unverified' | 'source_checked' | 'partner_verified' | 'dghs_listed';
+  /** ISO date when a human partner or registry record last verified this facility. */
+  lastVerifiedAt?: string | null;
+  /** Explicit verification audit source (separate from general directory attribution). */
+  verificationSource?: string | null;
+  /** Official DGHS / registry facility identifier when available. */
+  facilityCode?: string;
   source: string;
   lastUpdated: string;
   coordinates?: { lat: number; lng: number };

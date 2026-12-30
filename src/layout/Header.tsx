@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
+  Award,
   BarChart3,
   Bell,
   Bot,
+  Building2,
   Calendar,
   ChevronDown,
   ClipboardList,
@@ -16,6 +18,7 @@ import {
   Menu,
   Moon,
   Search,
+  ShieldCheck,
   Snowflake,
   Sun,
   Syringe,
@@ -57,6 +60,11 @@ const SECONDARY_NAV: NavItem[] = [
   { to: '/reminders', labelKey: 'nav.reminders', icon: Bell },
   { to: '/compare', labelKey: 'nav.compare', icon: ClipboardList },
   { to: '/passport', labelKey: 'nav.passport', icon: IdCard },
+  { to: '/outreach', labelKey: 'nav.outreach', icon: Users },
+  { to: '/partner', labelKey: 'nav.partner', icon: Building2 },
+  { to: '/evidence', labelKey: 'nav.evidence', icon: ShieldCheck },
+  { to: '/impact', labelKey: 'nav.impact', icon: Award },
+  { to: '/showcase', labelKey: 'nav.showcase', icon: Award },
 ];
 
 function navClass({ isActive }: { isActive: boolean }): string {

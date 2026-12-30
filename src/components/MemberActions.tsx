@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
-import { CalendarPlus, FileText, Printer, Share2 } from 'lucide-react';
+import { CalendarPlus, FileText, Mail, Printer, Share2 } from 'lucide-react';
 
+import { EmailReminderPanel } from './EmailReminderPanel';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { useBodyScrollLock, useFocusTrap } from '../hooks';
 import { useI18n } from '../i18n';
 import { loadPassports } from '../lib/digitalPassport';
 import { printEpiCard, type EpiCardRow } from '../lib/epiCard';
@@ -32,9 +35,16 @@ export function MemberActions({
   className?: string;
 }) {
   const { t, language } = useI18n();
+  const auth = useOptionalAuth();
   const toast = useToast();
   const isBangla = language === 'bn';
   const [downloadingPassport, setDownloadingPassport] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const modalRef = useFocusTrap<HTMLDivElement>(emailModalOpen, {
+    onEscape: () => setEmailModalOpen(false),
+    autoFocus: true,
+  });
+  useBodyScrollLock(emailModalOpen);
 
   const rows = useMemo(
     // The whole profile: `records` is the legacy one-slot projection and would
@@ -233,6 +243,16 @@ export function MemberActions({
 
       <button
         type="button"
+        className="btn-secondary btn-sm whitespace-nowrap shrink-0"
+        onClick={() => setEmailModalOpen(true)}
+        title={t('tracker.email.title')}
+      >
+        <Mail className="h-4 w-4" aria-hidden="true" />
+        <span className={isBangla ? 'font-bangla' : undefined}>{t('tracker.email.button')}</span>
+      </button>
+
+      <button
+        type="button"
         className="btn-ghost btn-sm whitespace-nowrap shrink-0"
         onClick={handlePrintCard}
         title={t('tracker.card.title')}
@@ -240,6 +260,31 @@ export function MemberActions({
         <Printer className="h-4 w-4" aria-hidden="true" />
         <span className={isBangla ? 'font-bangla' : undefined}>{t('tracker.card.button')}</span>
       </button>
+
+      {emailModalOpen && (
+        <div className="fixed inset-0 z-[105] flex items-center justify-center p-4">
+          <div
+            className="animate-fade-in absolute inset-0 bg-neutral-900/50 backdrop-blur-sm"
+            onClick={() => setEmailModalOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('tracker.email.title')}
+            className="animate-scale-in relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl shadow-2xl"
+          >
+            <EmailReminderPanel
+              profiles={[profile]}
+              focusProfile={profile}
+              firebaseUser={auth?.firebaseUser ?? null}
+              defaultEmail={auth?.user?.email ?? ''}
+              onClose={() => setEmailModalOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

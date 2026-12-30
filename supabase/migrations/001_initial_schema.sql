@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   avatar_url TEXT,
   phone TEXT,
   language_preference TEXT DEFAULT 'en' CHECK (language_preference IN ('en', 'bn')),
+  role TEXT NOT NULL DEFAULT 'parent' CHECK (role IN ('parent', 'chw', 'clinician', 'org_admin', 'admin')),
   email_verified BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()

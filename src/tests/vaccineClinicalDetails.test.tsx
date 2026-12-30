@@ -59,7 +59,7 @@ describe('vaccine clinical pharmacology monographs', () => {
 
   it('renders full clinical pharmacology sections on VaccineDetailPage (BCG & TCV)', async () => {
     renderAt('/vaccines/bcg');
-    await waitFor(() => expect(document.getElementById('main-content')).not.toBeNull());
+    await screen.findByText(en['vaccines.detail.clinicalSpecs']);
 
     expect(screen.getByText(en['vaccines.detail.clinicalSpecs'])).toBeTruthy();
     expect(screen.getByText(en['vaccines.detail.platform'])).toBeTruthy();
@@ -80,7 +80,7 @@ describe('vaccine clinical pharmacology monographs', () => {
   it('renders clinical pharmacology details in Bangla when Bangla is selected', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'bn');
     renderAt('/vaccines/bcg');
-    await waitFor(() => expect(document.getElementById('main-content')).not.toBeNull());
+    await screen.findByText(bn['vaccines.detail.clinicalSpecs']);
 
     expect(screen.getByText(bn['vaccines.detail.clinicalSpecs'])).toBeTruthy();
     expect(screen.getByText(bn['vaccines.detail.dosingProtocol'])).toBeTruthy();
@@ -101,12 +101,13 @@ describe('vaccine clinical pharmacology monographs', () => {
     expect(modal.getByRole('link', { name: en['vaccines.detail.openFullProfile'] })).toBeTruthy();
   });
 
-  it('indexes clinical pharmacology and cold-chain guidance in TikaBot RAG answers', () => {
+  it('indexes BCG safely in TikaBot RAG and gates unreviewed clinical dosing behind review notice', () => {
     resetKnowledgeBaseCache();
     const result = answer('BCG intradermal dose volume cold chain VVM-30 reconstitution', 'en');
     expect(result.fallback).toBe(false);
     expect(result.passages.length).toBeGreaterThan(0);
     expect(result.passages.some((p) => p.document.id === 'vaccine-bcg')).toBe(true);
-    expect(result.text).toMatch(/Intradermal|0\.05 mL|VVM-30|6 hours/i);
+    expect(result.text).toMatch(/awaiting independent professional clinical review/i);
+    expect(result.text).not.toMatch(/0\.05 mL|VVM-30|6 hours/i);
   });
 });

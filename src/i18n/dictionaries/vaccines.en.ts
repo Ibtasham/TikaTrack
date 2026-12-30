@@ -126,4 +126,12 @@ export const en: TranslationDictionary = {
   'vaccines.compare.open': 'Open comparison',
   'vaccines.compare.clear': 'Clear',
   'vaccines.compare.limit': 'You can compare up to {0} vaccines at once.',
+  'vaccines.evidence.sourceType': 'Source type',
+  'vaccines.evidence.sourceExpired': 'Older than 5 years — revalidation recommended',
+  'vaccines.evidence.routineBadge': 'Bangladesh Routine EPI',
+  'vaccines.evidence.nonRoutineBadge': 'Outside Bangladesh Routine EPI',
+  'vaccines.evidence.openTransparency': 'Open Evidence Transparency & Review Console',
+  'vaccines.evidence.reviewStateLabel': 'Source review status',
+  'vaccines.evidence.educationalNotice':
+    'Educational reference only. Always confirm eligibility and dose timing with an EPI centre or qualified doctor.',
 };

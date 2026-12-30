@@ -124,4 +124,12 @@ export const bn: TranslationDictionary = {
   'vaccines.compare.open': 'তুলনা দেখুন',
   'vaccines.compare.clear': 'মুছুন',
   'vaccines.compare.limit': 'একসাথে সর্বোচ্চ {0}টি টিকা তুলনা করা যায়।',
+  'vaccines.evidence.sourceType': 'সূত্রের ধরন',
+  'vaccines.evidence.sourceExpired': '৫ বছরের বেশি পুরোনো — পুনঃযাচাই সুপারিশকৃত',
+  'vaccines.evidence.routineBadge': 'বাংলাদেশ নিয়মিত ইপিআই',
+  'vaccines.evidence.nonRoutineBadge': 'বাংলাদেশ নিয়মিত ইপিআই-এর বাইরে',
+  'vaccines.evidence.openTransparency': 'প্রমাণ স্বচ্ছতা ও পর্যালোচনা কনসোল দেখুন',
+  'vaccines.evidence.reviewStateLabel': 'সূত্র পর্যালোচনার অবস্থা',
+  'vaccines.evidence.educationalNotice':
+    'শুধু শিক্ষামূলক তথ্য। যোগ্যতা ও ডোজের সময় সর্বদা ইপিআই কেন্দ্র বা যোগ্য চিকিৎসকের সাথে নিশ্চিত করুন।',
 };

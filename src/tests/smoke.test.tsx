@@ -57,7 +57,19 @@ describe('app smoke test', () => {
     expect(screen.queryByText(ERROR_MARKER)).toBeNull();
   });
 
-  const lazyRoutes = ['/analytics', '/reminders', '/compare', '/passport', '/cold-chain', '/readiness'];
+  const lazyRoutes = [
+    '/analytics',
+    '/reminders',
+    '/compare',
+    '/passport',
+    '/cold-chain',
+    '/readiness',
+    '/impact',
+    '/outreach',
+    '/partner',
+    '/evidence',
+    '/showcase',
+  ];
 
   it.each(lazyRoutes)('lazy-loads the code-split route %s', async (path) => {
     renderAt(path);
